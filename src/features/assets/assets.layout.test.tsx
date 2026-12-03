@@ -98,8 +98,10 @@ describe('assets layout (F12)', () => {
     const cashHtml = structure(cashRegion)
     const inv = screen.getByRole('region', { name: 'Investments' })
     await within(inv).findByText('Coin 0')
-    await user.click(within(inv).getByRole('button', { name: 'Investments' }))
+    // Sections start collapsed, showing the count only.
     expect(within(inv).getByTestId('section-summary')).toHaveTextContent(/^7 items$/)
+    await user.click(within(inv).getByRole('button', { name: /Investments/ }))
+    expect(within(inv).queryByTestId('section-summary')).not.toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Cash' })).toBe(cashRegion)
     expect(structure(cashRegion)).toBe(cashHtml)
   })
@@ -172,6 +174,9 @@ describe('assets layout (F12)', () => {
     renderApp('/s/s-1/assets')
     const inv = await screen.findByRole('region', { name: 'Investments' })
     await within(inv).findByText('Coin 0')
+    // Account groups start closed; open them to see the rows.
+    for (const b of within(inv).getAllByRole('button', { expanded: false }))
+      await userEvent.click(b)
     expect(within(inv).getAllByText(/^Coin \d$/)).toHaveLength(5)
     expect(within(inv).queryByText('Coin 5')).not.toBeInTheDocument()
     expect(within(inv).getByTestId('group-more')).toHaveTextContent('+2 more')

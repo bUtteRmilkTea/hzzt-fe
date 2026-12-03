@@ -31,12 +31,12 @@ describe('add investment form rules (F34)', () => {
     server.use(http.get(`${BASE}/fx/latest`, () => HttpResponse.json({ rates: {} }))),
   )
 
-  it('a crypto form starts as Auto, an Indonesian stock starts as Manual', async () => {
+  it('a crypto form starts as Auto, a mutual fund starts as Manual', async () => {
     await open()
     const user = userEvent.setup()
     expect(screen.getByRole('radio', { name: 'Auto' })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'Manual' })).not.toBeChecked()
-    await user.selectOptions(screen.getByLabelText('Type'), 'ID_STOCK')
+    await user.selectOptions(screen.getByLabelText('Type'), 'MUTUAL_FUND')
     expect(screen.getByRole('radio', { name: 'Manual' })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'Auto' })).toBeDisabled()
   })

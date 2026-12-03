@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router'
-import { Mail, Plus } from 'lucide-react'
-import { useMemo } from 'react'
+import { Mail, Plus, Wallet as WalletIcon } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useSpace } from '@/app/providers/SpaceProvider'
+import { useAccountNames } from '@/shared/api/investmentAccounts'
 import { PieChart } from '@/shared/charts'
 import { Amount } from '@/shared/ui/Amount'
 import { Button } from '@/shared/ui/Button'
@@ -11,6 +12,7 @@ import { Page } from '@/shared/ui/Page'
 import { PageHeader } from '@/shared/ui/PageHeader'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { SplitSwitch } from '@/shared/ui/SplitSwitch'
+import { Switch } from '@/shared/ui/Switch'
 import { TwoColumn } from '@/shared/ui/TwoColumn'
 import { useSplitMode } from '@/shared/ui/useSplitMode'
 import { WarningsStrip } from '@/shared/ui/WarningsStrip'
@@ -26,14 +28,37 @@ export function InvestmentsScreen() {
   const list = useInvestments(space.id)
   const types = useInvestmentTypes()
   const targets = useWrapperTargets(space.id)
-  const groups = useMemo(() => groupInvestments(list.data?.items ?? []), [list.data])
+  const accountNames = useAccountNames(space.id)
+  const [showTraded, setShowTradedState] = useState(() => {
+    try {
+      return sessionStorage.getItem('investments-show-traded') === '1'
+    } catch {
+      return false
+    }
+  })
+  const setShowTraded = (v: boolean) => {
+    setShowTradedState(v)
+    try {
+      sessionStorage.setItem('investments-show-traded', v ? '1' : '0')
+    } catch {
+      // The choice just isn't remembered.
+    }
+  }
+  const visibleItems = useMemo(
+    () => (list.data?.items ?? []).filter((i) => showTraded || Number(i.quantity ?? 0) !== 0),
+    [list.data, showTraded],
+  )
+  const groups = useMemo(
+    () => groupInvestments(visibleItems, accountNames),
+    [visibleItems, accountNames],
+  )
   const [mode, setMode] = useSplitMode('investments-pie-mode')
   const label = (assetType: string) =>
     types.data?.find((t) => t.assetType === assetType)?.label ?? assetType
   const pieSlices =
     mode === 'class'
       ? categorySlices(list.data?.items ?? [], label)
-      : unionSlices(list.data?.items ?? [])
+      : unionSlices(list.data?.items ?? [], accountNames)
 
   const panel = (g: (typeof groups)[number]) => (
     <CategoryPanel
@@ -51,6 +76,11 @@ export function InvestmentsScreen() {
         title="Investments"
         action={
           <div className="flex gap-2">
+            <Button variant="ghost" size="icon" aria-label="Investment accounts" asChild>
+              <Link to="/s/$spaceId/investment-accounts" params={{ spaceId: space.id }}>
+                <WalletIcon aria-hidden className="size-5" />
+              </Link>
+            </Button>
             <Button variant="ghost" size="icon" aria-label="Shared investment invitations" asChild>
               <Link to="/invitations/shared">
                 <Mail aria-hidden className="size-5" />
@@ -157,10 +187,20 @@ export function InvestmentsScreen() {
               }
             />
           ) : (
-            <TwoColumn
-              left={groups.filter((_, i) => i % 2 === 0).map((g) => panel(g))}
-              right={groups.filter((_, i) => i % 2 === 1).map((g) => panel(g))}
-            />
+            <>
+              <div className="flex items-center justify-between px-1">
+                <span>Show all traded assets</span>
+                <Switch
+                  aria-label="Show all traded assets"
+                  checked={showTraded}
+                  onCheckedChange={setShowTraded}
+                />
+              </div>
+              <TwoColumn
+                left={groups.filter((_, i) => i % 2 === 0).map((g) => panel(g))}
+                right={groups.filter((_, i) => i % 2 === 1).map((g) => panel(g))}
+              />
+            </>
           )}
         </>
       )}

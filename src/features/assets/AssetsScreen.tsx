@@ -5,6 +5,7 @@ import { useSpace } from '@/app/providers/SpaceProvider'
 import { GrowthChart } from '@/features/growth/GrowthChart'
 import { useInvestments, useInvestmentTypes } from '@/features/investments/hooks'
 import { TypedPriceNote } from '@/features/investments/priceSource'
+import { useAccountNames } from '@/shared/api/investmentAccounts'
 import { useWallets } from '@/shared/api/wallets'
 import { PieChart } from '@/shared/charts'
 import { toMoneyString } from '@/shared/money'
@@ -45,7 +46,7 @@ function Section({
   summary?: string
   children: ReactNode
 }) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(false)
   return (
     <section
       aria-label={title}
@@ -175,6 +176,7 @@ export function AssetsScreen() {
   const wallets = useWallets(space.id)
   const investments = useInvestments(space.id, !cashOnly)
   const types = useInvestmentTypes()
+  const accountNames = useAccountNames(space.id)
   const typeLabel = (assetType: string) =>
     types.data?.find((t) => t.assetType === assetType)?.label ?? assetType
   const s = summary.data
@@ -207,9 +209,20 @@ export function AssetsScreen() {
     </Section>
   ) : null
 
-  const allInvestmentGroups = accountGroups(investments.data?.items ?? [], typeLabel, space.id)
+  const allInvestmentGroups = accountGroups(
+    investments.data?.items ?? [],
+    typeLabel,
+    space.id,
+    accountNames,
+  )
   const investmentRows = allInvestmentGroups.flatMap((g) => g.rows)
-  const top = topAccounts(investments.data?.items ?? [], typeLabel, space.id, TOP_ACCOUNTS)
+  const top = topAccounts(
+    investments.data?.items ?? [],
+    typeLabel,
+    space.id,
+    TOP_ACCOUNTS,
+    accountNames,
+  )
   const investmentsSection = s ? (
     <Section
       title="Investments"

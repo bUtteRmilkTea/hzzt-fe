@@ -126,8 +126,8 @@ export function buildTypeSchema(meta: TypeMeta) {
       manualFxRate: optionalDecimal,
       quoteCurrency: z.string(),
       purchaseDate: z.string().refine((v) => v === '' || isValidDay(v), 'Enter a valid date'),
-      /** Exchange, broker or platform holding it; empty lets the server derive it from details. */
-      wrapper: z.string().trim().max(60, 'Use at most 60 characters').optional(),
+      /** The investment account (broker, exchange or funds account) this is grouped under; empty is ungrouped. */
+      accountId: z.string().optional(),
       fundingWalletId: z.string(),
       fundingAmount: optionalDecimal,
       details: z.object(detailShape),
@@ -196,7 +196,7 @@ export function toCreateBody(v: TypeFormValues, meta: TypeMeta): Record<string, 
   put('fees', v.fees)
   put('manualFxRate', v.manualFxRate)
   put('purchaseDate', v.purchaseDate)
-  if (v.wrapper?.trim()) body.wrapper = v.wrapper.trim()
+  if (v.accountId?.trim()) body.accountId = v.accountId.trim()
   if (v.priceMode === 'MANUAL') {
     put('manualPrice', v.manualPrice)
     put('manualCurrentValue', v.manualCurrentValue ?? '')

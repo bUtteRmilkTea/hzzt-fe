@@ -78,15 +78,17 @@ export interface InvestmentGroup {
 
 const clean = (v: unknown): string => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '')
 
-/** The wrapper (exchange, broker or platform) of an investment: its own field, else its details. */
-export function wrapperOf(i: InvestmentView): { key: string; label: string } {
-  const details = (i.details ?? {}) as Record<string, unknown>
-  const raw =
-    clean((i as { wrapper?: unknown }).wrapper) ||
-    clean(details.exchangeOrWallet) ||
-    clean(details.platform) ||
-    clean(details.broker)
-  return raw ? { key: raw.toLowerCase(), label: raw } : { key: UNASSIGNED_KEY, label: 'Unassigned' }
+/** A lookup from an investment account's id to its display name (P18). */
+export type AccountNames = Record<string, string>
+
+/** The investment account (securities, exchange or funds account) an investment is grouped under. */
+export function wrapperOf(
+  i: InvestmentView,
+  accountNames: AccountNames = {},
+): { key: string; label: string } {
+  const id = i.accountId
+  if (!id) return { key: UNASSIGNED_KEY, label: 'Unassigned' }
+  return { key: id, label: accountNames[id] ?? '' }
 }
 
 function baseOf(
@@ -126,10 +128,13 @@ export function sums(items: readonly InvestmentView[]) {
 }
 
 /**
- * Group the list by asset type (stable display order), then by wrapper. Sums use Decimal on the
- * base-currency figures; the server's own grouping rules apply (feedback-be-plan section 1).
+ * Group the list by asset type (stable display order), then by investment account. Sums use
+ * Decimal on the base-currency figures; the server's own grouping rules apply (plan section 1).
  */
-export function groupInvestments(items: readonly InvestmentView[]): InvestmentGroup[] {
+export function groupInvestments(
+  items: readonly InvestmentView[],
+  accountNames: AccountNames = {},
+): InvestmentGroup[] {
   const byType = new Map<string, InvestmentView[]>()
   for (const i of items) {
     const key = i.assetType ?? 'OTHER'
@@ -145,7 +150,7 @@ export function groupInvestments(items: readonly InvestmentView[]): InvestmentGr
     .map(([assetType, group]) => {
       const byWrapper = new Map<string, { label: string; items: InvestmentView[] }>()
       for (const i of group) {
-        const w = wrapperOf(i)
+        const w = wrapperOf(i, accountNames)
         const cur = byWrapper.get(w.key)
         if (cur) cur.items.push(i)
         else byWrapper.set(w.key, { label: w.label, items: [i] })
@@ -209,7 +214,10 @@ export interface UnionSlice {
  * with Decimal for display only. A holding with no base value (no rate) is left out. Biggest first,
  * nothing folded into "Other".
  */
-export function unionSlices(items: readonly InvestmentView[]): UnionSlice[] {
+export function unionSlices(
+  items: readonly InvestmentView[],
+  accountNames: AccountNames = {},
+): UnionSlice[] {
   const by = new Map<
     string,
     {
@@ -224,7 +232,7 @@ export function unionSlices(items: readonly InvestmentView[]): UnionSlice[] {
     if (!b) continue
     const symbol = clean(i.symbol).toUpperCase()
     const key = symbol ? `${i.assetType ?? ''}:${symbol}` : (i.id as string)
-    const w = wrapperOf(i)
+    const w = wrapperOf(i, accountNames)
     const cur = by.get(key) ?? {
       name: i.name ?? symbol,
       symbol,
@@ -245,10 +253,9 @@ export function unionSlices(items: readonly InvestmentView[]): UnionSlice[] {
         .sort((x, y) => toDecimal(y.amount).comparedTo(x.amount))
       const accounts = parts.length
       const pcts = allocatePct(parts.map((p) => p.amount))
-      const named = g.symbol && accounts > 1
       return {
         key,
-        name: named ? `${g.symbol}, ${accounts} accounts` : g.name || g.symbol,
+        name: g.name || g.symbol,
         amount: g.total.toFixed(),
         accounts,
         parts,
