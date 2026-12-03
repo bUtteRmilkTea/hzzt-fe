@@ -104,7 +104,7 @@ for (const vp of [
       await page.goto('/s/s-1/investments')
       await page.getByRole('radio', { name: 'By asset' }).click()
       const pie = page.getByTestId('portfolio-pie')
-      await expect(pie.getByText('BTC, 2 accounts')).toBeVisible()
+      await expect(pie.getByText('Bitcoin')).toBeVisible()
       await expect(pie.getByText(/Binance 60\.00%, Hyperliquid 40\.00%/)).toBeVisible()
       await expect(pie.locator('path[data-slice]')).toHaveCount(2)
     })

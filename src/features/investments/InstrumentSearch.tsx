@@ -48,7 +48,13 @@ export function InstrumentSearch({ kind, selected, onSelect, error }: Instrument
     <div className="flex flex-col gap-2">
       <Field
         label={
-          kind === 'CRYPTO' ? 'Search coins' : kind === 'ETF' ? 'Search ETFs' : 'Search stocks'
+          kind === 'CRYPTO'
+            ? 'Search coins'
+            : kind === 'ETF'
+              ? 'Search ETFs'
+              : kind === 'ID'
+                ? 'Search IDX tickers (e.g. BBCA)'
+                : 'Search stocks'
         }
         error={error}
       >

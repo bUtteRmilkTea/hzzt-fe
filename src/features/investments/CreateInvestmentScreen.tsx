@@ -5,6 +5,12 @@ import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useSpace } from '@/app/providers/SpaceProvider'
 import { useCurrencies } from '@/features/spaces/hooks'
 import { errorMessage, fieldErrors } from '@/shared/api/errors'
+import {
+  kindForAssetType,
+  useAccountNames,
+  useCreateInvestmentAccount,
+  useInvestmentAccounts,
+} from '@/shared/api/investmentAccounts'
 import { useWallets } from '@/shared/api/wallets'
 import { currencyPrefix } from '@/shared/money'
 import { Button, DisabledReason } from '@/shared/ui/Button'
@@ -35,10 +41,15 @@ import {
   visibleDetailFields,
 } from './schema'
 import type { TypeMeta } from './types'
-import { groupInvestments, UNASSIGNED_KEY } from './valuation'
 
 const kindFor = (assetType: string): InstrumentKind =>
-  assetType === 'CRYPTO' ? 'CRYPTO' : assetType === 'GLOBAL_ETF' ? 'ETF' : 'STOCK'
+  assetType === 'CRYPTO'
+    ? 'CRYPTO'
+    : assetType === 'GLOBAL_ETF'
+      ? 'ETF'
+      : assetType === 'ID_STOCK'
+        ? 'ID'
+        : 'STOCK'
 
 export function CreateInvestmentScreen() {
   const types = useInvestmentTypes()
@@ -87,16 +98,18 @@ function SummaryRail({
   name,
   symbol,
   icon,
-  wrapper,
+  accountId,
 }: {
   meta: TypeMeta
   name?: string | undefined
   symbol?: string | undefined
   icon?: string | undefined
-  wrapper?: string | undefined
+  accountId?: string | undefined
 }) {
   const { space } = useSpace()
   const list = useInvestments(space.id)
+  const accountNames = useAccountNames(space.id)
+  const wrapper = accountId ? accountNames[accountId] : undefined
   // The latest holdings of this type: context for the form, and it keeps the rail from being a stub.
   const recent = (list.data?.items ?? []).filter((i) => i.assetType === meta.assetType).slice(0, 3)
   return (
@@ -146,10 +159,10 @@ function SummaryRail({
   )
 }
 
-const NEW_WRAPPER = '__new__'
+const NEW_ACCOUNT = '__new__'
 
-/** Pick an existing exchange/broker for this asset type, or type a new one inline. */
-function WrapperField({
+/** Pick an existing investment account of the matching kind for this asset type, or create one inline. */
+function AccountField({
   assetType,
   value,
   onChange,
@@ -161,22 +174,25 @@ function WrapperField({
   error?: string | undefined
 }) {
   const { space } = useSpace()
-  const list = useInvestments(space.id)
-  const existing = useMemo(() => {
-    const g = groupInvestments(list.data?.items ?? []).find((x) => x.assetType === assetType)
-    return (g?.wrappers ?? []).filter((w) => w.key !== UNASSIGNED_KEY).map((w) => w.label)
-  }, [list.data, assetType])
+  const accounts = useInvestmentAccounts(space.id)
+  const kind = kindForAssetType(assetType)
+  const options = useMemo(
+    () => (accounts.data ?? []).filter((a) => a.kind === kind && a.ownership !== 'SHARED_IN'),
+    [accounts.data, kind],
+  )
+  const create = useCreateInvestmentAccount()
   const [creating, setCreating] = useState(false)
-  const selectValue = creating ? NEW_WRAPPER : existing.includes(value) ? value : ''
+  const [newName, setNewName] = useState('')
+  const [createError, setCreateError] = useState<string | null>(null)
+  if (!kind) return null
   return (
     <div className="flex flex-col gap-2">
-      <Field label="Exchange, broker or platform (optional)" error={creating ? undefined : error}>
+      <Field label="Investment account (optional)" error={creating ? undefined : error}>
         <Select
-          value={selectValue}
+          value={creating ? NEW_ACCOUNT : value}
           onChange={(e) => {
-            if (e.target.value === NEW_WRAPPER) {
+            if (e.target.value === NEW_ACCOUNT) {
               setCreating(true)
-              onChange('')
             } else {
               setCreating(false)
               onChange(e.target.value)
@@ -184,18 +200,40 @@ function WrapperField({
           }}
         >
           <option value="">None</option>
-          {existing.map((w) => (
-            <option key={w} value={w}>
-              {w}
+          {options.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
             </option>
           ))}
-          <option value={NEW_WRAPPER}>New wrapper…</option>
+          <option value={NEW_ACCOUNT}>New account…</option>
         </Select>
       </Field>
       {creating ? (
-        <Field label="Name" error={error}>
-          <Input maxLength={60} value={value} onChange={(e) => onChange(e.target.value)} />
-        </Field>
+        <div className="flex items-end gap-2">
+          <Field label="Name" error={createError ?? undefined} className="min-w-0 flex-1">
+            <Input maxLength={60} value={newName} onChange={(e) => setNewName(e.target.value)} />
+          </Field>
+          <Button
+            type="button"
+            size="sm"
+            disabled={!newName.trim() || create.isPending}
+            onClick={() =>
+              create.mutate(
+                { name: newName.trim(), kind },
+                {
+                  onSuccess: (a) => {
+                    setCreating(false)
+                    setCreateError(null)
+                    if (a?.id) onChange(a.id)
+                  },
+                  onError: (e) => setCreateError(errorMessage(e)),
+                },
+              )
+            }
+          >
+            Add
+          </Button>
+        </div>
       ) : null}
     </div>
   )
@@ -239,7 +277,7 @@ function emptyValues(meta: TypeMeta): TypeFormValues {
     manualFxRate: '',
     quoteCurrency: meta.quoteCurrency ?? '',
     purchaseDate: '',
-    wrapper: '',
+    accountId: '',
     fundingWalletId: '',
     fundingAmount: '',
     details,
@@ -360,7 +398,7 @@ function TypeForm({ meta }: { meta: TypeMeta }) {
     name?: string
     symbol?: string
     icon?: string
-    wrapper?: string
+    accountId?: string
   }
 
   const nameFilled = Boolean(watched.name?.trim())
@@ -556,11 +594,11 @@ function TypeForm({ meta }: { meta: TypeMeta }) {
               ) : null}
             </div>
           ) : null}
-          <WrapperField
+          <AccountField
             assetType={meta.assetType as string}
-            value={watched.wrapper ?? ''}
-            onChange={(w) => setValue('wrapper', w, { shouldValidate: true })}
-            error={err.wrapper?.message}
+            value={watched.accountId ?? ''}
+            onChange={(v) => setValue('accountId', v, { shouldValidate: true })}
+            error={err.accountId?.message}
           />
 
           {visibleDetailFields(meta)

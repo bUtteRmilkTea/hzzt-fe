@@ -25,7 +25,7 @@ export const metas: S['investments.TypeMeta'][] = [
     label: 'Indonesian stock',
     quoteCurrency: 'IDR',
     quoteCurrencyEditable: false,
-    supportsAutoPrice: false,
+    supportsAutoPrice: true,
     quantityMode: 'LOTS',
     quantityScale: 0,
     lotSize: 100,

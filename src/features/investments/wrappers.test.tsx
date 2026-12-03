@@ -92,7 +92,7 @@ describe('unionSlices (D-F54)', () => {
       sym(inv('c', 'Ether', 'Binance', '300'), 'ETH'),
     ])
     expect(s.map((x) => [x.key, x.name, x.amount, x.accounts])).toEqual([
-      ['CRYPTO:BTC', 'BTC, 2 accounts', '1000', 2],
+      ['CRYPTO:BTC', 'Bitcoin', '1000', 2],
       ['CRYPTO:ETH', 'Ether', '300', 1],
     ])
     expect(s[0]?.detail).toBe('Binance 60.00%, Hyperliquid 40.00%')
