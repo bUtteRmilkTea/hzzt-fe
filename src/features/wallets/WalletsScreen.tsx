@@ -21,9 +21,49 @@ import { WalletCard } from '@/shared/ui/WalletCard'
 import { WarningsStrip } from '@/shared/ui/WarningsStrip'
 import { CreateWalletSheet } from './CreateWalletSheet'
 import { prefsOf } from './display'
-import { moveItem, useReorderWallets, useWallets, type WalletDTO } from './hooks'
+import {
+  moveItem,
+  useReorderWallets,
+  useSharedInWallets,
+  useWallets,
+  type WalletDTO,
+} from './hooks'
 import { walletPieSlices } from './pie'
 import { WalletStack } from './WalletStack'
+
+/** Read-only cards for wallets another space's owner shared into this one, with my share of the balance. */
+function SharedWalletsPanel({ spaceId }: { spaceId: string }) {
+  const shared = useSharedInWallets(spaceId)
+  if (shared.isPending || shared.isError || !shared.data || shared.data.length === 0) return null
+  return (
+    <section aria-labelledby="shared-wallets-heading" className="flex flex-col gap-3">
+      <h2 id="shared-wallets-heading" className="text-lg font-medium">
+        Shared with you
+      </h2>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-6 2xl:grid-cols-3">
+        {shared.data.map((w) => (
+          <Card key={w.id} className="flex flex-col gap-2" data-testid="shared-wallet-card">
+            <div className="flex items-center justify-between gap-2">
+              <p className="flex items-center gap-2 font-medium">
+                <span aria-hidden>{w.icon ?? '💳'}</span>
+                {w.name}
+              </p>
+              <span className="rounded-full bg-surface-3 px-2 py-0.5 text-xs text-label-secondary">
+                Shared
+              </span>
+            </div>
+            <p className="text-2xl font-medium">
+              <Amount value={w.myBalance ?? '0'} currency={w.currency ?? ''} />
+            </p>
+            <p className="text-sm text-label-secondary">
+              Your share: {((w.myShareBps ?? 0) / 100).toFixed(2)}%
+            </p>
+          </Card>
+        ))}
+      </div>
+    </section>
+  )
+}
 
 function TotalCard({ value, currency }: { value: string; currency: string }) {
   return (
@@ -261,6 +301,8 @@ export function WalletsScreen() {
           </Panel>
         </PageGrid>
       )}
+
+      <SharedWalletsPanel spaceId={space.id} />
 
       {creating ? <CreateWalletSheet onClose={() => setCreating(false)} /> : null}
     </Page>

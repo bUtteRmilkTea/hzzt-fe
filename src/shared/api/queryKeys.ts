@@ -10,6 +10,7 @@ export const queryKeys = {
   categorySuggestions: (type: string) => ['category-suggestions', type] as const,
   investmentTypes: () => ['investment-types'] as const,
   sharedInvitations: () => ['shared-investment-invitations'] as const,
+  sharedWalletInvitations: () => ['shared-wallet-invitations'] as const,
   instrumentSearch: (kind: string, q: string) => ['instrument-search', kind, q] as const,
   walletCardPresets: () => ['wallet-card-presets'] as const,
   walletCardTemplates: () => ['wallet-card-templates'] as const,
@@ -30,7 +31,10 @@ export const queryKeys = {
     /** Under `investments()` so every money-moving write refreshes the history too. */
     investmentTrades: (id: string) => ['space', spaceId, 'investments', id, 'trades'] as const,
     wallets: () => ['space', spaceId, 'wallets'] as const,
+    /** A distinct key (still under the `wallets` prefix, so invalidateMoney's plain `wallets()` still catches it). */
+    walletsShared: () => ['space', spaceId, 'wallets', 'shared'] as const,
     wallet: (id: string) => ['space', spaceId, 'wallets', id] as const,
+    walletParticipants: (id: string) => ['space', spaceId, 'wallets', id, 'participants'] as const,
     transactions: (filters?: unknown) => ['space', spaceId, 'transactions', filters] as const,
     netWorth: () => ['space', spaceId, 'net-worth'] as const,
     netWorthSummary: () => ['space', spaceId, 'net-worth', 'summary'] as const,
