@@ -52,5 +52,6 @@ export const queryKeys = {
     dashboardView: (view: string, params: unknown) =>
       ['space', spaceId, 'dashboard', view, params] as const,
     goals: () => ['space', spaceId, 'goals'] as const,
+    recurringPlans: () => ['space', spaceId, 'recurring-plans'] as const,
   }),
 }

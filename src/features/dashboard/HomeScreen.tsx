@@ -1,6 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { useSpace } from '@/app/providers/SpaceProvider'
+import { DueBanner } from '@/features/recurring/DueBanner'
 import { periodFromSearch, periodToSearch } from '@/shared/period'
 import { cn } from '@/shared/ui/cn'
 import { Page } from '@/shared/ui/Page'
@@ -55,6 +56,8 @@ export function HomeScreen() {
           }}
         />
       </div>
+
+      <DueBanner />
 
       <PageGrid data-testid="home-grid">
         <div className={cn('lg:col-span-8 [&>*]:h-full', cell, STAGGER)} style={staggerStyle(0)}>
