@@ -9,8 +9,10 @@ import { cn } from '@/shared/ui/cn'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { Input } from '@/shared/ui/Input'
 import { Page } from '@/shared/ui/Page'
+import { PageHeader } from '@/shared/ui/PageHeader'
 import { PeriodPicker } from '@/shared/ui/PeriodPicker'
 import { Skeleton } from '@/shared/ui/Skeleton'
+import { takeHistorySearchFocus } from '@/shared/ui/searchFocus'
 import { STAGGER, staggerStyle } from '@/shared/ui/stagger'
 import { DayGroupHeader, TransactionRow } from '@/shared/ui/TransactionRow'
 import { WarningsStrip } from '@/shared/ui/WarningsStrip'
@@ -22,9 +24,9 @@ import { useDailySummary, useTransactions } from './hooks'
 import type { PendingTransaction } from './optimistic'
 import { returnToFor } from './returnTo'
 
-const HEADER_PX = 44
-/** A dense row (48px) plus its 1px divider. */
-const ROW_PX = 49
+const HEADER_PX = 52
+/** A row (64px) plus a 4px gap, so each row is its own rounded tile on hover. */
+const ROW_PX = 68
 const PREFETCH_ROWS = 12
 
 type Row =
@@ -59,6 +61,11 @@ export function HistoryScreen() {
 
   // Search text: typed locally, written to the URL once the user pauses.
   const [text, setText] = useState(filters.q)
+  const searchRef = useRef<HTMLInputElement>(null)
+  // The top bar's search pill (or Cmd/Ctrl+K) lands here and asks for the field.
+  useEffect(() => {
+    if (takeHistorySearchFocus()) searchRef.current?.focus()
+  }, [])
   const debounced = useDebounce(text, 300)
   useEffect(() => {
     if (debounced.trim() === filters.q) return
@@ -108,9 +115,9 @@ export function HistoryScreen() {
   return (
     <Page className="flex-row gap-6">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <h1 className="sr-only">History</h1>
+        <PageHeader title="History" />
 
-        <div className="sticky top-14 z-20 -mx-4 flex flex-col gap-2 bg-bg px-4 py-2 lg:top-0 lg:mx-0 lg:px-0">
+        <div className="sticky top-14 z-20 -mx-[var(--content-px)] flex flex-col gap-2 bg-bg px-[var(--content-px)] py-2 lg:top-0 lg:mx-0 lg:px-0">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-48 flex-1">
               <Search
@@ -118,6 +125,7 @@ export function HistoryScreen() {
                 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-label-tertiary"
               />
               <Input
+                ref={searchRef}
                 type="search"
                 aria-label="Search transactions"
                 placeholder="Search"
@@ -135,7 +143,7 @@ export function HistoryScreen() {
               params={{ spaceId: space.id }}
               search={(prev) => prev}
               aria-label={count > 0 ? `Filters, ${count} active` : 'Filters'}
-              className="relative inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full border border-border bg-surface-1 px-4 text-sm font-medium"
+              className="relative inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-surface-1 shadow-card px-4 text-sm font-medium"
             >
               <ListFilter aria-hidden className="size-4" />
               Filters
@@ -193,57 +201,63 @@ export function HistoryScreen() {
             />
           )
         ) : (
-          <div ref={listRef}>
-            <ul
-              aria-label="Transactions"
-              className="list-none"
-              style={{ height: virtualizer.getTotalSize(), position: 'relative' }}
-            >
-              {virtualItems.map((v) => {
-                const row = rows[v.index]
-                if (!row) return null
-                const day = row.kind === 'header' ? totals.get(row.date) : undefined
-                return (
-                  <li
-                    key={row.key}
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: '100%',
-                      height: v.size,
-                      transform: `translateY(${v.start - virtualizer.options.scrollMargin}px)`,
-                    }}
-                  >
-                    {row.kind === 'header' ? (
-                      <DayGroupHeader
-                        date={row.date}
-                        sticky={false}
-                        level={2}
-                        income={day?.income}
-                        expense={day?.expense}
-                        currency={summary.data?.currency}
-                      />
-                    ) : (
-                      <Link
-                        to="/s/$spaceId/transactions/$id"
-                        params={{ spaceId: space.id, id: row.txn.id as string }}
-                        className={cn('block border-b border-border', v.index < 12 && STAGGER)}
-                        style={v.index < 12 ? staggerStyle(v.index) : undefined}
-                      >
-                        <TransactionRow
-                          transaction={row.txn}
-                          pending={row.txn.pending}
-                          showWallet
-                          dense
+          <div className="rounded-lg bg-surface-1 p-2 shadow-card">
+            <div ref={listRef}>
+              <ul
+                aria-label="Transactions"
+                className="list-none"
+                style={{ height: virtualizer.getTotalSize(), position: 'relative' }}
+              >
+                {virtualItems.map((v) => {
+                  const row = rows[v.index]
+                  if (!row) return null
+                  const day = row.kind === 'header' ? totals.get(row.date) : undefined
+                  return (
+                    <li
+                      key={row.key}
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        height: v.size,
+                        transform: `translateY(${v.start - virtualizer.options.scrollMargin}px)`,
+                      }}
+                    >
+                      {row.kind === 'header' ? (
+                        <DayGroupHeader
+                          date={row.date}
+                          sticky={false}
+                          level={2}
+                          className="h-13 px-3 pt-3 text-base"
+                          income={day?.income}
+                          expense={day?.expense}
+                          currency={summary.data?.currency}
                         />
-                      </Link>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-            {isFetchingNextPage ? <Skeleton className="mt-2 h-14" /> : null}
+                      ) : (
+                        <Link
+                          to="/s/$spaceId/transactions/$id"
+                          params={{ spaceId: space.id, id: row.txn.id as string }}
+                          className={cn(
+                            'block h-16 rounded-xl px-3 transition-colors duration-150 hover:bg-surface-2',
+                            v.index < 12 && STAGGER,
+                          )}
+                          style={v.index < 12 ? staggerStyle(v.index) : undefined}
+                        >
+                          <TransactionRow
+                            transaction={row.txn}
+                            pending={row.txn.pending}
+                            showWallet
+                            dense
+                          />
+                        </Link>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+              {isFetchingNextPage ? <Skeleton className="mt-2 h-14" /> : null}
+            </div>
           </div>
         )}
 

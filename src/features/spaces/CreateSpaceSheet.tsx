@@ -19,7 +19,7 @@ import { useCurrencies, useInvalidateSpaces } from './hooks'
 const schema = z.object({
   name: z.string().trim().min(1, 'Enter a name').max(40, 'Use at most 40 characters'),
   avatarEmoji: z.string().min(1),
-  avatarColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a hex colour like #4480EE'),
+  avatarColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Enter a 6-digit colour code, like #4480EE'),
   baseCurrency: z.string().min(1, 'Choose a currency'),
 })
 type Values = z.infer<typeof schema>

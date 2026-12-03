@@ -21,7 +21,7 @@ export function HistorySummaryRail({ period }: { period: Period }) {
     <aside
       aria-label="Period summary"
       data-testid="history-rail"
-      className="sticky top-4 hidden w-[22rem] shrink-0 flex-col gap-4 self-start rounded-lg border border-border bg-surface-1 p-4 xl:flex"
+      className="sticky top-4 hidden w-[22rem] shrink-0 flex-col gap-4 self-start rounded-lg bg-surface-1 shadow-card p-4 xl:flex"
     >
       <div>
         <h2 className="text-base font-semibold">{periodLabel(period)}</h2>

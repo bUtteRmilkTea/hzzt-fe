@@ -6,6 +6,7 @@ import { periodFromSearch, periodToSearch } from '@/shared/period'
 import { cn } from '@/shared/ui/cn'
 import { Page } from '@/shared/ui/Page'
 import { PageGrid } from '@/shared/ui/PageGrid'
+import { PageHeader } from '@/shared/ui/PageHeader'
 import { PeriodPicker } from '@/shared/ui/PeriodPicker'
 import { STAGGER, staggerStyle } from '@/shared/ui/stagger'
 import {
@@ -40,22 +41,23 @@ export function HomeScreen() {
 
   return (
     <Page>
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="sr-only">Home</h1>
-          <p data-testid="active-space" className="text-sm text-label-secondary">
-            {space.avatarEmoji} {space.name} · {space.baseCurrency}
-          </p>
-        </div>
-        <PeriodPicker
-          value={period}
-          onChange={(p) => {
-            // Setting a preset clears any custom range, and the other way round.
-            const next = periodToSearch(p)
-            void go({ period: undefined, from: undefined, to: undefined, ...next })
-          }}
-        />
-      </div>
+      <PageHeader
+        title="Home"
+        action={
+          <PeriodPicker
+            value={period}
+            onChange={(p) => {
+              // Setting a preset clears any custom range, and the other way round.
+              const next = periodToSearch(p)
+              void go({ period: undefined, from: undefined, to: undefined, ...next })
+            }}
+          />
+        }
+      />
+      {/* Not drawn: the space switcher in the top bar already shows it. Screen readers and tests read it here. */}
+      <p data-testid="active-space" className="sr-only">
+        {space.avatarEmoji} {space.name} · {space.baseCurrency}
+      </p>
 
       <DueBanner />
 

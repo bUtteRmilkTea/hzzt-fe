@@ -13,6 +13,7 @@ import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as GalleryRouteImport } from './routes/[_]gallery'
 import { Route as GuestRouteImport } from './routes/_guest'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedInboxRouteImport } from './routes/_authed/inbox'
 import { Route as GuestForgotPasswordRouteImport } from './routes/_guest/forgot-password'
 import { Route as GuestLoginRouteImport } from './routes/_guest/login'
 import { Route as GuestRegisterRouteImport } from './routes/_guest/register'
@@ -71,6 +72,11 @@ const GuestRoute = GuestRouteImport.update({
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedInboxRoute = AuthedInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
   getParentRoute: () => AuthedRoute,
 } as any)
 const GuestForgotPasswordRoute = GuestForgotPasswordRouteImport.update({
@@ -307,6 +313,7 @@ const AuthedSSpaceIdWalletsIdSharingRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
   '/_gallery': typeof GalleryRoute
+  '/inbox': typeof AuthedInboxRoute
   '/forgot-password': typeof GuestForgotPasswordRoute
   '/login': typeof GuestLoginRoute
   '/register': typeof GuestRegisterRoute
@@ -352,6 +359,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/_gallery': typeof GalleryRoute
   '/': typeof AuthedIndexRoute
+  '/inbox': typeof AuthedInboxRoute
   '/forgot-password': typeof GuestForgotPasswordRoute
   '/login': typeof GuestLoginRoute
   '/register': typeof GuestRegisterRoute
@@ -398,6 +406,7 @@ export interface FileRoutesById {
   '/_authed': typeof AuthedRouteWithChildren
   '/_gallery': typeof GalleryRoute
   '/_guest': typeof GuestRouteWithChildren
+  '/_authed/inbox': typeof AuthedInboxRoute
   '/_guest/forgot-password': typeof GuestForgotPasswordRoute
   '/_guest/login': typeof GuestLoginRoute
   '/_guest/register': typeof GuestRegisterRoute
@@ -446,6 +455,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/_gallery'
+    | '/inbox'
     | '/forgot-password'
     | '/login'
     | '/register'
@@ -491,6 +501,7 @@ export interface FileRouteTypes {
   to:
     | '/_gallery'
     | '/'
+    | '/inbox'
     | '/forgot-password'
     | '/login'
     | '/register'
@@ -536,6 +547,7 @@ export interface FileRouteTypes {
     | '/_authed'
     | '/_gallery'
     | '/_guest'
+    | '/_authed/inbox'
     | '/_guest/forgot-password'
     | '/_guest/login'
     | '/_guest/register'
@@ -614,6 +626,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthedIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/inbox': {
+      id: '/_authed/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof AuthedInboxRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_guest/forgot-password': {
@@ -988,6 +1007,7 @@ const AuthedSSpaceIdRouteRouteWithChildren =
   AuthedSSpaceIdRouteRoute._addFileChildren(AuthedSSpaceIdRouteRouteChildren)
 
 interface AuthedRouteChildren {
+  AuthedInboxRoute: typeof AuthedInboxRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedSSpaceIdRouteRoute: typeof AuthedSSpaceIdRouteRouteWithChildren
   AuthedInvitationsCodeRoute: typeof AuthedInvitationsCodeRoute
@@ -1001,6 +1021,7 @@ interface AuthedRouteChildren {
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedInboxRoute: AuthedInboxRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedSSpaceIdRouteRoute: AuthedSSpaceIdRouteRouteWithChildren,
   AuthedInvitationsCodeRoute: AuthedInvitationsCodeRoute,

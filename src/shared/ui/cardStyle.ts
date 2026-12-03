@@ -32,6 +32,8 @@ export function isDirection(v: unknown): v is Direction {
 }
 
 /** Frontend-owned card backgrounds, keyed by the template ids the backend lists. */
+// These are decorative skins the user picks, like a physical card. They are deliberately the same in
+// dark and light themes and sit outside the UI tokens; `tone` keeps the text on them readable.
 export const TEMPLATES: Record<string, { background: string; tone: Tone }> = {
   classic: { background: 'linear-gradient(135deg, #1f2937, #4b5563)', tone: 'light' },
   carbon: {

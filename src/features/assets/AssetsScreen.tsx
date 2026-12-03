@@ -16,6 +16,7 @@ import { Collapsible } from '@/shared/ui/Collapsible'
 import { cn } from '@/shared/ui/cn'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { Page } from '@/shared/ui/Page'
+import { PageHeader } from '@/shared/ui/PageHeader'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { TwoColumn } from '@/shared/ui/TwoColumn'
 import { WarningsStrip } from '@/shared/ui/WarningsStrip'
@@ -48,10 +49,7 @@ function Section({
 }) {
   const [open, setOpen] = useState(false)
   return (
-    <section
-      aria-label={title}
-      className="rounded-lg border border-border bg-surface-1 shadow-card"
-    >
+    <section aria-label={title} className="rounded-lg bg-surface-1 shadow-card">
       <div className="flex items-center justify-between gap-3 px-4 py-3">
         <button
           type="button"
@@ -281,7 +279,7 @@ export function AssetsScreen() {
 
   return (
     <Page>
-      <h1 className="sr-only">Assets</h1>
+      <PageHeader title="Assets" />
 
       {summary.isPending ? (
         <Skeleton className="h-24" />

@@ -34,31 +34,17 @@ export function trendOf(data: readonly LinePoint[]): Trend {
   return s > 0 ? 'up' : s < 0 ? 'down' : 'flat'
 }
 
-const TREND_CLASS: Record<
-  Trend,
-  { stroke: string; fill: string; dot: string; halo: string; glow?: string }
-> = {
-  up: {
-    stroke: 'stroke-up',
-    fill: 'fill-up/15',
-    dot: 'fill-up',
-    halo: 'fill-up/25',
-    glow: 'var(--glow-up)',
-  },
-  down: {
-    stroke: 'stroke-down',
-    fill: 'fill-down/15',
-    dot: 'fill-down',
-    halo: 'fill-down/25',
-    glow: 'var(--glow-down)',
-  },
-  flat: {
-    stroke: 'stroke-label-secondary',
-    fill: 'fill-label-secondary/10',
-    dot: 'fill-label-secondary',
-    halo: 'fill-label-secondary/25',
-  },
+/**
+ * Totals and time series are drawn in one ink, not green and red (product D4): the line's own
+ * direction and the signed figures beside it carry the trend, so colour is never the only cue.
+ */
+const INK = {
+  stroke: 'stroke-chart-ink',
+  fill: 'fill-chart-fill',
+  dot: 'fill-chart-ink',
+  halo: 'fill-chart-ink/15',
 }
+const TREND_CLASS: Record<Trend, typeof INK> = { up: INK, down: INK, flat: INK }
 
 const SKELETON_BARS = [30, 38, 34, 46, 52, 48, 60, 66, 62, 74, 80, 78] as const
 const MARGIN = { top: 12, right: 12, bottom: 24, left: 12 }
@@ -116,7 +102,7 @@ export function LineChart({
           // biome-ignore lint/a11y/noNoninteractiveTabindex: the chart is keyboard-inspectable
           tabIndex={0}
           style={{ touchAction: 'pan-y' }}
-          className="relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1"
           {...inspect.handlers}
         >
           {active ? (
@@ -144,7 +130,7 @@ export function LineChart({
                 x2={width - MARGIN.right}
                 y1={first?.y}
                 y2={first?.y}
-                className="stroke-border-strong"
+                className="stroke-chart-grid"
                 strokeDasharray="4 4"
               />
             ) : (
@@ -158,7 +144,6 @@ export function LineChart({
                   strokeWidth={2}
                   strokeLinecap="round"
                   className={cn(t.stroke, draw && 'chart-line-draw')}
-                  style={t.glow ? { filter: `drop-shadow(${t.glow})` } : undefined}
                 />
               </>
             )}
@@ -170,7 +155,7 @@ export function LineChart({
                   x2={active.x}
                   y1={MARGIN.top}
                   y2={height - MARGIN.bottom}
-                  className="stroke-border-strong"
+                  className="stroke-chart-grid"
                 />
                 <circle cx={active.x} cy={active.y} r={4} className={t.dot} />
               </>
@@ -192,7 +177,7 @@ export function LineChart({
                 x={first.x}
                 y={height - 6}
                 textAnchor={g.single ? 'middle' : 'start'}
-                className="fill-label-secondary text-[11px]"
+                className="fill-label-secondary text-xs"
               >
                 {fmtDay(first.date)}
               </text>
@@ -202,7 +187,7 @@ export function LineChart({
                 x={last.x}
                 y={height - 6}
                 textAnchor="end"
-                className="fill-label-secondary text-[11px]"
+                className="fill-label-secondary text-xs"
               >
                 {last.live ? 'Today' : fmtDay(last.date)}
               </text>

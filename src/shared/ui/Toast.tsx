@@ -15,7 +15,8 @@ import type { ToastItem } from './ToastList'
 type ToastTone = ToastItem['tone']
 
 interface ToastApi {
-  show: (message: string, tone?: ToastTone) => void
+  /** `action` adds a button (for example Undo). Offer one only where the action really exists. */
+  show: (message: string, tone?: ToastTone, action?: ToastItem['action']) => void
 }
 
 // The animated list (and the motion engine behind it) loads on the first toast.
@@ -40,16 +41,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const show = useCallback((message: string, tone: ToastTone = 'default') => {
-    const id = nextId.current++
-    setEverShown(true)
-    setItems((prev) => [...prev, { id, message, tone }])
-    const timer = setTimeout(() => {
-      timers.current.delete(timer)
-      setItems((prev) => prev.filter((t) => t.id !== id))
-    }, DURATION_MS)
-    timers.current.add(timer)
-  }, [])
+  const show = useCallback(
+    (message: string, tone: ToastTone = 'default', action?: ToastItem['action']) => {
+      const id = nextId.current++
+      setEverShown(true)
+      setItems((prev) => [...prev, { id, message, tone, action }])
+      const timer = setTimeout(() => {
+        timers.current.delete(timer)
+        setItems((prev) => prev.filter((t) => t.id !== id))
+      }, DURATION_MS)
+      timers.current.add(timer)
+    },
+    [],
+  )
 
   const api = useMemo(() => ({ show }), [show])
 
@@ -60,7 +64,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 top-0 z-[100] flex flex-col items-center gap-2 px-4 pt-[max(env(safe-area-inset-top),16px)]"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-[100] flex flex-col items-center gap-2 px-4 pb-[calc(env(safe-area-inset-bottom)+6.5rem)] lg:pb-8"
       >
         {everShown ? (
           <Suspense fallback={null}>

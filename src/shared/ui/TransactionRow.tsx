@@ -36,6 +36,17 @@ export function amountTone(t: TransactionDTO): 'auto' | 'expense' | 'neutral' {
   return 'neutral'
 }
 
+/** "You 700 · Alex 300" from a transaction's splits (P20): who it was attributed to, and how much. */
+function splitsLine(
+  splits: NonNullable<TransactionDTO['splits']>,
+  currency: string,
+): string | null {
+  if (!splits.length) return null
+  return splits
+    .map((s) => `${s.displayName ?? 'Someone'} ${s.amount ?? '0'} ${currency}`.trim())
+    .join(' · ')
+}
+
 export function TransactionRow({
   transaction: t,
   pending,
@@ -51,12 +62,16 @@ export function TransactionRow({
   dense?: boolean
 }) {
   useLanguage() // re-render when the language changes
+  // Prefer the primary wallet's split; a transfer whose destination wallet is the shared one
+  // only has toWalletSplits. Context-free here, so this shows whichever side is shared.
+  const splits = t.splits ?? t.toWalletSplits
+  const splitText = splits ? splitsLine(splits, t.currency ?? '') : null
   return (
     <div
       data-pending={pending || undefined}
       className={cn(
-        'flex items-center gap-3',
-        dense ? 'h-12 py-1' : 'h-16 py-2',
+        'flex items-center gap-4',
+        dense ? 'h-16 py-1' : 'h-16 py-2',
         pending && 'opacity-60',
       )}
     >
@@ -65,7 +80,7 @@ export function TransactionRow({
         style={t.category?.color ? { backgroundColor: t.category.color } : undefined}
         className={cn(
           'flex shrink-0 items-center justify-center rounded-full',
-          dense ? 'size-8 text-base' : 'size-10 text-lg',
+          dense ? 'size-11 text-xl' : 'size-10 text-lg',
           !t.category?.color && 'bg-surface-3',
         )}
       >
@@ -76,16 +91,21 @@ export function TransactionRow({
         )}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{transactionTitle(t)}</p>
+        <p className={cn('truncate font-medium', dense && 'text-base')}>{transactionTitle(t)}</p>
         <p className="truncate text-sm text-label-secondary">
           {pending ? 'Saving…' : (TYPE_LABEL[t.type ?? ''] ?? t.type)}
           {!pending && t.occurredAt ? ` · ${format(parseISO(t.occurredAt), 'HH:mm')}` : ''}
         </p>
+        {splitText ? (
+          <p className="truncate text-xs text-label-tertiary" data-testid="row-splits">
+            {splitText}
+          </p>
+        ) : null}
       </div>
       {showWallet && t.wallet?.name ? (
         <p
           data-testid="row-wallet"
-          className="hidden w-36 shrink-0 truncate text-sm text-label-secondary lg:block"
+          className="hidden w-44 shrink-0 truncate text-base text-label-secondary lg:block"
         >
           {t.wallet.name}
         </p>
@@ -95,7 +115,7 @@ export function TransactionRow({
         currency={t.currency ?? ''}
         tone={amountTone(t)}
         {...(t.type === 'ADJUSTMENT' ? { signDisplay: 'always' as const } : {})}
-        className="font-medium"
+        className={cn('font-semibold', dense && 'text-base')}
       />
     </div>
   )
@@ -111,6 +131,7 @@ interface DayGroupHeaderProps {
   sticky?: boolean
   /** Heading level: 2 under a page title, 3 under a section heading. */
   level?: 2 | 3
+  className?: string
 }
 
 /** "Mon, 3 Nov" heading for a day's transactions, with the day's money in and out. */
@@ -121,6 +142,7 @@ export function DayGroupHeader({
   currency,
   sticky = true,
   level = 3,
+  className,
 }: DayGroupHeaderProps) {
   const Heading = level === 2 ? 'h2' : 'h3'
   const hasTotals = currency && (income !== undefined || expense !== undefined)
@@ -129,6 +151,7 @@ export function DayGroupHeader({
       className={cn(
         'flex h-11 items-center justify-between bg-bg text-sm',
         sticky && 'sticky top-14',
+        className,
       )}
     >
       <Heading className="font-semibold text-label-secondary">

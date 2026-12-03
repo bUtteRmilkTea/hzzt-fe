@@ -40,7 +40,7 @@ export function SettingsRow({
 
 export function SettingsGroup({ children }: { children: ReactNode }) {
   return (
-    <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-1">
+    <div className="divide-y divide-border overflow-hidden rounded-lg bg-surface-1 shadow-card">
       {children}
     </div>
   )

@@ -50,7 +50,7 @@ export function BarChart({ groups, currency, label, height = 180, draw }: BarCha
           // biome-ignore lint/a11y/noNoninteractiveTabindex: the chart is keyboard-inspectable
           tabIndex={0}
           style={{ touchAction: 'pan-y' }}
-          className="relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1"
           {...inspect.handlers}
         >
           {active && inspect.index !== null ? (
@@ -95,19 +95,19 @@ export function BarChart({ groups, currency, label, height = 180, draw }: BarCha
                 )}
               />
             ))}
-            {g.labels.map((l) => (
-              <text
-                key={l.label}
-                x={l.x}
-                y={height - 8}
-                textAnchor="middle"
-                className={
-                  dense ? 'fill-label-secondary text-[9px]' : 'fill-label-secondary text-[11px]'
-                }
-              >
-                {l.label}
-              </text>
-            ))}
+            {g.labels.map((l, i) =>
+              dense && i % 2 === 1 ? null : (
+                <text
+                  key={l.label}
+                  x={l.x}
+                  y={height - 8}
+                  textAnchor="middle"
+                  className="fill-label-secondary text-xs"
+                >
+                  {l.label}
+                </text>
+              ),
+            )}
           </svg>
         </figure>
         {/* The legend names the two series, so colour is never the only cue. Each one toggles its bars. */}

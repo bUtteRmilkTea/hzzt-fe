@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useSpace } from '@/app/providers/SpaceProvider'
 import { errorMessage } from '@/shared/api/errors'
 import { parseInput } from '@/shared/money'
+import { AddTile } from '@/shared/ui/AddTile'
 import { Amount } from '@/shared/ui/Amount'
 import { Button } from '@/shared/ui/Button'
 import { cardClass, cardInteractive } from '@/shared/ui/Card'
@@ -210,18 +211,7 @@ export function RecurringScreen() {
 
   return (
     <Page>
-      <PageHeader
-        title="Recurring"
-        backToSettings
-        action={
-          <Button size="sm" asChild>
-            <Link to="/s/$spaceId/recurring/new" params={{ spaceId: space.id }}>
-              <Plus aria-hidden className="size-4" />
-              Add plan
-            </Link>
-          </Button>
-        }
-      />
+      <PageHeader title="Recurring" />
       {plans.isPending ? (
         <div className={GRID} aria-busy="true">
           <Skeleton className="h-24" />
@@ -247,6 +237,12 @@ export function RecurringScreen() {
         />
       ) : (
         <>
+          <AddTile asChild className="max-w-xl">
+            <Link to="/s/$spaceId/recurring/new" params={{ spaceId: space.id }}>
+              <Plus aria-hidden className="size-5" />
+              Add plan
+            </Link>
+          </AddTile>
           <Section title="Due now" count={due.length}>
             <ul className={GRID} data-testid="recurring-due">
               {due.map((p, i) => (
