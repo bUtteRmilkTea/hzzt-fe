@@ -74,6 +74,22 @@ describe.each(Object.entries(themes))('%s theme contrast (WCAG AA, 4.5:1 for tex
   })
 })
 
+describe.each(Object.entries(themes))('%s theme inverted hero and chart ink', (_name, t) => {
+  it('hero label on the hero surface is readable', () => {
+    expect(ratio(t['hero-label'] as string, t['hero-bg'] as string)).toBeGreaterThanOrEqual(4.5)
+  })
+  it('the hero surface stands apart from the page and from cards', () => {
+    expect(ratio(t['hero-bg'] as string, t.bg as string)).toBeGreaterThanOrEqual(3)
+    expect(ratio(t['hero-bg'] as string, t['surface-1'] as string)).toBeGreaterThanOrEqual(3)
+  })
+  it.each(['chart-ink', 'chart-mute'])('%s is at least 3:1 on a card (WCAG 1.4.11)', (c) => {
+    expect(ratio(t[c] as string, t['surface-1'] as string)).toBeGreaterThanOrEqual(3)
+  })
+  it('ink and mute are told apart', () => {
+    expect(ratio(t['chart-ink'] as string, t['chart-mute'] as string)).toBeGreaterThanOrEqual(2)
+  })
+})
+
 describe.each(Object.entries(themes))('%s theme chart ramp', (_name, t) => {
   const ramp = Array.from({ length: 12 }, (_, i) => t[`chart-${i + 1}`] as string)
   it('has twelve distinct colours, no two nearly the same', () => {

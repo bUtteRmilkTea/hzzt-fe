@@ -43,7 +43,8 @@ describe('shared card, page and gap', () => {
         </Card>
       </>,
     )
-    expect(screen.getByTestId('plain')).toHaveClass('rounded-lg', 'border', 'p-4', 'lg:p-5')
+    expect(screen.getByTestId('plain')).toHaveClass('rounded-lg', 'p-4', 'lg:p-6')
+    expect(screen.getByTestId('plain')).not.toHaveClass('border')
     expect(screen.getByTestId('plain')).not.toHaveClass('card-interactive')
     expect(screen.getByTestId('link')).toHaveClass('card-interactive')
   })

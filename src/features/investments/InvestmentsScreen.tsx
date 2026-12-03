@@ -72,29 +72,7 @@ export function InvestmentsScreen() {
 
   return (
     <Page>
-      <PageHeader
-        title="Investments"
-        action={
-          <div className="flex gap-2">
-            <Button variant="ghost" size="icon" aria-label="Investment accounts" asChild>
-              <Link to="/s/$spaceId/investment-accounts" params={{ spaceId: space.id }}>
-                <WalletIcon aria-hidden className="size-5" />
-              </Link>
-            </Button>
-            <Button variant="ghost" size="icon" aria-label="Shared investment invitations" asChild>
-              <Link to="/invitations/shared">
-                <Mail aria-hidden className="size-5" />
-              </Link>
-            </Button>
-            <Button size="sm" asChild>
-              <Link to="/s/$spaceId/investments/new" params={{ spaceId: space.id }}>
-                <Plus aria-hidden className="size-4" />
-                Add
-              </Link>
-            </Button>
-          </div>
-        }
-      />
+      <PageHeader title="Investments" />
 
       {list.isPending ? (
         <div className="flex flex-col gap-3" aria-busy="true">
@@ -111,7 +89,29 @@ export function InvestmentsScreen() {
         <>
           <Card data-testid="portfolio-summary" className="flex flex-col gap-6">
             <div className="flex min-w-0 flex-col gap-1">
-              <p className="text-sm text-label-secondary">Portfolio value</p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-label-secondary">Portfolio value</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="secondary" size="sm" asChild>
+                    <Link to="/s/$spaceId/investment-accounts" params={{ spaceId: space.id }}>
+                      <WalletIcon aria-hidden className="size-4" />
+                      Accounts
+                    </Link>
+                  </Button>
+                  <Button variant="secondary" size="sm" asChild>
+                    <Link to="/inbox" aria-label="Inbox, shared invitations">
+                      <Mail aria-hidden className="size-4" />
+                      Invitations
+                    </Link>
+                  </Button>
+                  <Button size="sm" asChild>
+                    <Link to="/s/$spaceId/investments/new" params={{ spaceId: space.id }}>
+                      <Plus aria-hidden className="size-4" />
+                      Add
+                    </Link>
+                  </Button>
+                </div>
+              </div>
               <p className="text-3xl font-medium">
                 <Amount
                   animate

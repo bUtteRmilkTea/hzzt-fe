@@ -116,7 +116,7 @@ function SummaryRail({
     <aside
       aria-label="Summary"
       data-testid="summary-rail"
-      className="sticky top-4 hidden flex-col gap-3 rounded-lg border border-border bg-surface-1 p-4 lg:flex"
+      className="sticky top-4 hidden flex-col gap-3 rounded-lg bg-surface-1 shadow-card p-4 lg:flex"
     >
       <p className="text-sm text-label-secondary">{meta.label}</p>
       <div className="flex items-center gap-3">
@@ -634,7 +634,7 @@ function TypeForm({ meta }: { meta: TypeMeta }) {
         {/* Sticky so Add is reachable without scrolling. On phones it sits above the floating tab bar. */}
         <div
           data-testid="submit-bar"
-          className="sticky bottom-24 z-20 -mx-4 border-t border-border bg-bg/90 px-4 py-3 backdrop-blur-[20px] md:bottom-0 md:-mx-8 md:px-8 lg:mx-0 lg:rounded-lg lg:border lg:px-4"
+          className="sticky bottom-24 z-20 -mx-[var(--content-px)] border-t border-border bg-bg/90 px-[var(--content-px)] py-3 backdrop-blur-[20px] md:bottom-0 lg:mx-0 lg:rounded-lg lg:border lg:px-4"
         >
           <Button
             type="submit"

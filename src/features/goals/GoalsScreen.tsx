@@ -3,6 +3,7 @@ import { format } from 'date-fns'
 import { ChevronDown, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useSpace } from '@/app/providers/SpaceProvider'
+import { AddTile } from '@/shared/ui/AddTile'
 import { Amount } from '@/shared/ui/Amount'
 import { Button } from '@/shared/ui/Button'
 import { cardClass, cardInteractive } from '@/shared/ui/Card'
@@ -112,18 +113,7 @@ export function GoalsScreen() {
   const goals = useGoals(space.id)
   return (
     <Page>
-      <PageHeader
-        title="Goals"
-        backToSettings
-        action={
-          <Button size="sm" asChild>
-            <Link to="/s/$spaceId/goals/new" params={{ spaceId: space.id }}>
-              <Plus aria-hidden className="size-4" />
-              Add goal
-            </Link>
-          </Button>
-        }
-      />
+      <PageHeader title="Goals" />
       {goals.isPending ? (
         <div className={GRID} aria-busy="true">
           <Skeleton className="h-[4.5rem]" />
@@ -149,6 +139,12 @@ export function GoalsScreen() {
         />
       ) : (
         <>
+          <AddTile asChild className="max-w-xl">
+            <Link to="/s/$spaceId/goals/new" params={{ spaceId: space.id }}>
+              <Plus aria-hidden className="size-5" />
+              Add goal
+            </Link>
+          </AddTile>
           <WarningsStrip warnings={goals.data.flatMap((g) => g.warnings ?? [])} />
           <GoalGrid goals={goals.data.filter((g) => !g.achievedAt)} spaceId={space.id} />
           <AchievedSection goals={goals.data.filter((g) => g.achievedAt)} spaceId={space.id} />

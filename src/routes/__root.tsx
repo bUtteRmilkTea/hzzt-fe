@@ -15,7 +15,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 // These two fallbacks load with the entry chunk, so they use plain markup and Tailwind classes
 // (no Button / EmptyState / cn) to keep tailwind-merge out of the initial bundle.
 const card =
-  'mx-auto mt-10 flex max-w-md flex-col items-center gap-3 rounded-lg border border-border bg-surface-1 px-6 py-10 text-center'
+  'mx-auto mt-10 flex max-w-md flex-col items-center gap-3 rounded-lg bg-surface-1 shadow-card px-6 py-10 text-center'
 const button =
   'mt-2 inline-flex min-h-12 items-center justify-center rounded-full bg-accent px-5 font-semibold text-accent-label'
 

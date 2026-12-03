@@ -425,7 +425,7 @@ export function CalendarCard({ month, onMonth }: { month: string; onMonth: (m: s
                         tone="auto"
                         signDisplay="exceptZero"
                         compact
-                        className="text-[10px] leading-tight"
+                        className="text-xs leading-tight"
                       />
                     ) : null}
                     {d.count > 0 ? (

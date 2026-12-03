@@ -1,12 +1,4 @@
-import {
-  createFileRoute,
-  Link,
-  Outlet,
-  redirect,
-  useNavigate,
-  useRouter,
-} from '@tanstack/react-router'
-import { Settings } from 'lucide-react'
+import { createFileRoute, Outlet, redirect, useNavigate, useRouter } from '@tanstack/react-router'
 import { AppLockProvider } from '@/app/providers/AppLockProvider'
 import { PreferencesProvider } from '@/app/providers/PreferencesProvider'
 import { SpaceProvider, useSpace } from '@/app/providers/SpaceProvider'
@@ -76,21 +68,8 @@ function Shell() {
             search: { type: 'EXPENSE', ...(returnTo ? { returnTo } : {}) },
           })
         }}
-        header={
-          <>
-            <SpaceSwitcher />
-            <div className="flex items-center gap-1">
-              <RevealAmountsButton />
-              <Link
-                to="/settings"
-                aria-label="Settings"
-                className="inline-flex size-12 items-center justify-center rounded-full text-label-secondary hover:bg-surface-3"
-              >
-                <Settings aria-hidden className="size-5" />
-              </Link>
-            </div>
-          </>
-        }
+        brand={<SpaceSwitcher />}
+        reveal={<RevealAmountsButton />}
       >
         <Outlet />
       </AppShell>

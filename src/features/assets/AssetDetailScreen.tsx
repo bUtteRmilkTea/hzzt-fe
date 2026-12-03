@@ -129,7 +129,7 @@ export function AssetDetailScreen() {
             <h2 id="hist" className="text-lg font-medium">
               History
             </h2>
-            <ul className="divide-y divide-border rounded-lg border border-border bg-surface-1">
+            <ul className="divide-y divide-border rounded-lg bg-surface-1 shadow-card">
               {(a.history ?? []).map((h) => (
                 <li
                   key={h.id ?? `${h.changedAt}-${h.newValue}`}
