@@ -21,7 +21,7 @@ beforeEach(() => {
         list([
           {
             ...btc,
-            wrapper: 'Binance',
+            accountId: 'acc-binance',
             valuation: valuation({
               base: {
                 currency: 'IDR',

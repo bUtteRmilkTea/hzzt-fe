@@ -19,6 +19,7 @@ import { Route as GuestRegisterRouteImport } from './routes/_guest/register'
 import { Route as GuestResetPasswordRouteImport } from './routes/_guest/reset-password'
 import { Route as AuthedInvitationsCodeRouteImport } from './routes/_authed/invitations/$code'
 import { Route as AuthedInvitationsSharedRouteImport } from './routes/_authed/invitations/shared'
+import { Route as AuthedInvitationsSharedWalletsRouteImport } from './routes/_authed/invitations/shared-wallets'
 import { Route as AuthedSSpaceIdRouteRouteImport } from './routes/_authed/s/$spaceId/route'
 import { Route as AuthedSettingsIndexRouteImport } from './routes/_authed/settings/index'
 import { Route as AuthedSettingsCurrencyRouteImport } from './routes/_authed/settings/currency'
@@ -46,6 +47,7 @@ import { Route as AuthedSSpaceIdInvestmentsIdSharingRouteImport } from './routes
 import { Route as AuthedSSpaceIdWalletsIdIndexRouteImport } from './routes/_authed/s/$spaceId/wallets/$id/index'
 import { Route as AuthedSSpaceIdWalletsIdCardRouteImport } from './routes/_authed/s/$spaceId/wallets/$id/card'
 import { Route as AuthedSSpaceIdWalletsIdEditRouteImport } from './routes/_authed/s/$spaceId/wallets/$id/edit'
+import { Route as AuthedSSpaceIdWalletsIdSharingRouteImport } from './routes/_authed/s/$spaceId/wallets/$id/sharing'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -95,6 +97,12 @@ const AuthedInvitationsSharedRoute = AuthedInvitationsSharedRouteImport.update({
   path: '/invitations/shared',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedInvitationsSharedWalletsRoute =
+  AuthedInvitationsSharedWalletsRouteImport.update({
+    id: '/invitations/shared-wallets',
+    path: '/invitations/shared-wallets',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedSSpaceIdRouteRoute = AuthedSSpaceIdRouteRouteImport.update({
   id: '/s/$spaceId',
   path: '/s/$spaceId',
@@ -247,6 +255,12 @@ const AuthedSSpaceIdWalletsIdEditRoute =
     path: '/wallets/$id/edit',
     getParentRoute: () => AuthedSSpaceIdRouteRoute,
   } as any)
+const AuthedSSpaceIdWalletsIdSharingRoute =
+  AuthedSSpaceIdWalletsIdSharingRouteImport.update({
+    id: '/wallets/$id/sharing',
+    path: '/wallets/$id/sharing',
+    getParentRoute: () => AuthedSSpaceIdRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
@@ -258,6 +272,7 @@ export interface FileRoutesByFullPath {
   '/s/$spaceId': typeof AuthedSSpaceIdRouteRouteWithChildren
   '/invitations/$code': typeof AuthedInvitationsCodeRoute
   '/invitations/shared': typeof AuthedInvitationsSharedRoute
+  '/invitations/shared-wallets': typeof AuthedInvitationsSharedWalletsRoute
   '/settings/currency': typeof AuthedSettingsCurrencyRoute
   '/settings/profile': typeof AuthedSettingsProfileRoute
   '/settings/security': typeof AuthedSettingsSecurityRoute
@@ -281,6 +296,7 @@ export interface FileRoutesByFullPath {
   '/s/$spaceId/investments/$id/sharing': typeof AuthedSSpaceIdInvestmentsIdSharingRoute
   '/s/$spaceId/wallets/$id/card': typeof AuthedSSpaceIdWalletsIdCardRoute
   '/s/$spaceId/wallets/$id/edit': typeof AuthedSSpaceIdWalletsIdEditRoute
+  '/s/$spaceId/wallets/$id/sharing': typeof AuthedSSpaceIdWalletsIdSharingRoute
   '/s/$spaceId/assets/$id/': typeof AuthedSSpaceIdAssetsIdIndexRoute
   '/s/$spaceId/investments/$id/': typeof AuthedSSpaceIdInvestmentsIdIndexRoute
   '/s/$spaceId/wallets/$id/': typeof AuthedSSpaceIdWalletsIdIndexRoute
@@ -294,6 +310,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof GuestResetPasswordRoute
   '/invitations/$code': typeof AuthedInvitationsCodeRoute
   '/invitations/shared': typeof AuthedInvitationsSharedRoute
+  '/invitations/shared-wallets': typeof AuthedInvitationsSharedWalletsRoute
   '/settings/currency': typeof AuthedSettingsCurrencyRoute
   '/settings/profile': typeof AuthedSettingsProfileRoute
   '/settings/security': typeof AuthedSettingsSecurityRoute
@@ -317,6 +334,7 @@ export interface FileRoutesByTo {
   '/s/$spaceId/investments/$id/sharing': typeof AuthedSSpaceIdInvestmentsIdSharingRoute
   '/s/$spaceId/wallets/$id/card': typeof AuthedSSpaceIdWalletsIdCardRoute
   '/s/$spaceId/wallets/$id/edit': typeof AuthedSSpaceIdWalletsIdEditRoute
+  '/s/$spaceId/wallets/$id/sharing': typeof AuthedSSpaceIdWalletsIdSharingRoute
   '/s/$spaceId/assets/$id': typeof AuthedSSpaceIdAssetsIdIndexRoute
   '/s/$spaceId/investments/$id': typeof AuthedSSpaceIdInvestmentsIdIndexRoute
   '/s/$spaceId/wallets/$id': typeof AuthedSSpaceIdWalletsIdIndexRoute
@@ -334,6 +352,7 @@ export interface FileRoutesById {
   '/_authed/s/$spaceId': typeof AuthedSSpaceIdRouteRouteWithChildren
   '/_authed/invitations/$code': typeof AuthedInvitationsCodeRoute
   '/_authed/invitations/shared': typeof AuthedInvitationsSharedRoute
+  '/_authed/invitations/shared-wallets': typeof AuthedInvitationsSharedWalletsRoute
   '/_authed/settings/currency': typeof AuthedSettingsCurrencyRoute
   '/_authed/settings/profile': typeof AuthedSettingsProfileRoute
   '/_authed/settings/security': typeof AuthedSettingsSecurityRoute
@@ -357,6 +376,7 @@ export interface FileRoutesById {
   '/_authed/s/$spaceId/investments/$id/sharing': typeof AuthedSSpaceIdInvestmentsIdSharingRoute
   '/_authed/s/$spaceId/wallets/$id/card': typeof AuthedSSpaceIdWalletsIdCardRoute
   '/_authed/s/$spaceId/wallets/$id/edit': typeof AuthedSSpaceIdWalletsIdEditRoute
+  '/_authed/s/$spaceId/wallets/$id/sharing': typeof AuthedSSpaceIdWalletsIdSharingRoute
   '/_authed/s/$spaceId/assets/$id/': typeof AuthedSSpaceIdAssetsIdIndexRoute
   '/_authed/s/$spaceId/investments/$id/': typeof AuthedSSpaceIdInvestmentsIdIndexRoute
   '/_authed/s/$spaceId/wallets/$id/': typeof AuthedSSpaceIdWalletsIdIndexRoute
@@ -373,6 +393,7 @@ export interface FileRouteTypes {
     | '/s/$spaceId'
     | '/invitations/$code'
     | '/invitations/shared'
+    | '/invitations/shared-wallets'
     | '/settings/currency'
     | '/settings/profile'
     | '/settings/security'
@@ -396,6 +417,7 @@ export interface FileRouteTypes {
     | '/s/$spaceId/investments/$id/sharing'
     | '/s/$spaceId/wallets/$id/card'
     | '/s/$spaceId/wallets/$id/edit'
+    | '/s/$spaceId/wallets/$id/sharing'
     | '/s/$spaceId/assets/$id/'
     | '/s/$spaceId/investments/$id/'
     | '/s/$spaceId/wallets/$id/'
@@ -409,6 +431,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/invitations/$code'
     | '/invitations/shared'
+    | '/invitations/shared-wallets'
     | '/settings/currency'
     | '/settings/profile'
     | '/settings/security'
@@ -432,6 +455,7 @@ export interface FileRouteTypes {
     | '/s/$spaceId/investments/$id/sharing'
     | '/s/$spaceId/wallets/$id/card'
     | '/s/$spaceId/wallets/$id/edit'
+    | '/s/$spaceId/wallets/$id/sharing'
     | '/s/$spaceId/assets/$id'
     | '/s/$spaceId/investments/$id'
     | '/s/$spaceId/wallets/$id'
@@ -448,6 +472,7 @@ export interface FileRouteTypes {
     | '/_authed/s/$spaceId'
     | '/_authed/invitations/$code'
     | '/_authed/invitations/shared'
+    | '/_authed/invitations/shared-wallets'
     | '/_authed/settings/currency'
     | '/_authed/settings/profile'
     | '/_authed/settings/security'
@@ -471,6 +496,7 @@ export interface FileRouteTypes {
     | '/_authed/s/$spaceId/investments/$id/sharing'
     | '/_authed/s/$spaceId/wallets/$id/card'
     | '/_authed/s/$spaceId/wallets/$id/edit'
+    | '/_authed/s/$spaceId/wallets/$id/sharing'
     | '/_authed/s/$spaceId/assets/$id/'
     | '/_authed/s/$spaceId/investments/$id/'
     | '/_authed/s/$spaceId/wallets/$id/'
@@ -552,6 +578,13 @@ declare module '@tanstack/react-router' {
       path: '/invitations/shared'
       fullPath: '/invitations/shared'
       preLoaderRoute: typeof AuthedInvitationsSharedRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/invitations/shared-wallets': {
+      id: '/_authed/invitations/shared-wallets'
+      path: '/invitations/shared-wallets'
+      fullPath: '/invitations/shared-wallets'
+      preLoaderRoute: typeof AuthedInvitationsSharedWalletsRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/s/$spaceId': {
@@ -743,6 +776,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSSpaceIdWalletsIdEditRouteImport
       parentRoute: typeof AuthedSSpaceIdRouteRoute
     }
+    '/_authed/s/$spaceId/wallets/$id/sharing': {
+      id: '/_authed/s/$spaceId/wallets/$id/sharing'
+      path: '/wallets/$id/sharing'
+      fullPath: '/s/$spaceId/wallets/$id/sharing'
+      preLoaderRoute: typeof AuthedSSpaceIdWalletsIdSharingRouteImport
+      parentRoute: typeof AuthedSSpaceIdRouteRoute
+    }
   }
 }
 
@@ -778,6 +818,7 @@ interface AuthedSSpaceIdRouteRouteChildren {
   AuthedSSpaceIdInvestmentsIdSharingRoute: typeof AuthedSSpaceIdInvestmentsIdSharingRoute
   AuthedSSpaceIdWalletsIdCardRoute: typeof AuthedSSpaceIdWalletsIdCardRoute
   AuthedSSpaceIdWalletsIdEditRoute: typeof AuthedSSpaceIdWalletsIdEditRoute
+  AuthedSSpaceIdWalletsIdSharingRoute: typeof AuthedSSpaceIdWalletsIdSharingRoute
   AuthedSSpaceIdAssetsIdIndexRoute: typeof AuthedSSpaceIdAssetsIdIndexRoute
   AuthedSSpaceIdInvestmentsIdIndexRoute: typeof AuthedSSpaceIdInvestmentsIdIndexRoute
   AuthedSSpaceIdWalletsIdIndexRoute: typeof AuthedSSpaceIdWalletsIdIndexRoute
@@ -802,6 +843,7 @@ const AuthedSSpaceIdRouteRouteChildren: AuthedSSpaceIdRouteRouteChildren = {
     AuthedSSpaceIdInvestmentsIdSharingRoute,
   AuthedSSpaceIdWalletsIdCardRoute: AuthedSSpaceIdWalletsIdCardRoute,
   AuthedSSpaceIdWalletsIdEditRoute: AuthedSSpaceIdWalletsIdEditRoute,
+  AuthedSSpaceIdWalletsIdSharingRoute: AuthedSSpaceIdWalletsIdSharingRoute,
   AuthedSSpaceIdAssetsIdIndexRoute: AuthedSSpaceIdAssetsIdIndexRoute,
   AuthedSSpaceIdInvestmentsIdIndexRoute: AuthedSSpaceIdInvestmentsIdIndexRoute,
   AuthedSSpaceIdWalletsIdIndexRoute: AuthedSSpaceIdWalletsIdIndexRoute,
@@ -815,6 +857,7 @@ interface AuthedRouteChildren {
   AuthedSSpaceIdRouteRoute: typeof AuthedSSpaceIdRouteRouteWithChildren
   AuthedInvitationsCodeRoute: typeof AuthedInvitationsCodeRoute
   AuthedInvitationsSharedRoute: typeof AuthedInvitationsSharedRoute
+  AuthedInvitationsSharedWalletsRoute: typeof AuthedInvitationsSharedWalletsRoute
   AuthedSettingsCurrencyRoute: typeof AuthedSettingsCurrencyRoute
   AuthedSettingsProfileRoute: typeof AuthedSettingsProfileRoute
   AuthedSettingsSecurityRoute: typeof AuthedSettingsSecurityRoute
@@ -827,6 +870,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedSSpaceIdRouteRoute: AuthedSSpaceIdRouteRouteWithChildren,
   AuthedInvitationsCodeRoute: AuthedInvitationsCodeRoute,
   AuthedInvitationsSharedRoute: AuthedInvitationsSharedRoute,
+  AuthedInvitationsSharedWalletsRoute: AuthedInvitationsSharedWalletsRoute,
   AuthedSettingsCurrencyRoute: AuthedSettingsCurrencyRoute,
   AuthedSettingsProfileRoute: AuthedSettingsProfileRoute,
   AuthedSettingsSecurityRoute: AuthedSettingsSecurityRoute,

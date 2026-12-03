@@ -432,12 +432,14 @@ paths:
         - market
   /market/stocks/search:
     get:
-      description: Checks the local instrument list first and asks Massive too when
+      description: "Checks the local instrument list first and asks Massive too when
         there are fewer than 5 local hits (throttled; results are cached as
         instruments). If the provider is throttled or unavailable the local hits
         are returned. Send the chosen `instrumentId` when creating an AUTO
-        US_STOCK (kind=STOCK) or GLOBAL_ETF (kind=ETF) investment. Limited to 20
-        requests per minute per user.
+        US_STOCK (kind=STOCK) or GLOBAL_ETF (kind=ETF) investment. Use kind=ID
+        for Indonesian (IDX) tickers (ID_STOCK, priced in IDR): the query is
+        looked up as an exact ticker such as BBCA. Limited to 20 requests per
+        minute per user."
       parameters:
         - description: Search text
           in: query
@@ -445,7 +447,7 @@ paths:
           required: true
           schema:
             type: string
-        - description: STOCK (default) or ETF
+        - description: STOCK (default), ETF or ID (Indonesian stocks)
           in: query
           name: kind
           schema:
@@ -478,7 +480,7 @@ paths:
                 $ref: "#/components/schemas/httpx.ErrorEnvelope"
       security:
         - BearerAuth: []
-      summary: Search US stocks and ETFs by ticker or name
+      summary: Search US stocks, ETFs and Indonesian stocks by ticker or name
       tags:
         - market
   /me:
@@ -745,6 +747,134 @@ paths:
       summary: Update my preferences
       tags:
         - me
+  /me/shared-investment-account-invitations:
+    get:
+      description: Invitations addressed to my account or to my account's email
+        (case-insensitive), including ones sent before I registered.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/investmentaccounts.InvitationDTO"
+                type: array
+      security:
+        - BearerAuth: []
+      summary: My pending shared-account invitations
+      tags:
+        - investment-account-sharing
+  "/me/shared-investment-account-invitations/{participantId}/accept":
+    post:
+      description: The account is attached to the given space (you must be a member of
+        it, and it must not be the owner's space); every holding currently
+        grouped under it (and any added later) counts your share.
+      parameters:
+        - description: Invitation (participant) ID
+          in: path
+          name: participantId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/investmentaccounts.acceptRequest"
+        description: Space to attach it to
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/investmentaccounts.AcceptResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "409":
+          description: SHARE_INVITATION_ANSWERED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Accept a shared-account invitation
+      tags:
+        - investment-account-sharing
+  "/me/shared-investment-account-invitations/{participantId}/decline":
+    post:
+      parameters:
+        - description: Invitation (participant) ID
+          in: path
+          name: participantId
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "409":
+          description: SHARE_INVITATION_ANSWERED
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Decline a shared-account invitation (the share stays allocated until
+        the owner changes it)
+      tags:
+        - investment-account-sharing
+  "/me/shared-investment-accounts/{participantId}/leave":
+    post:
+      description: My share stays allocated but becomes a name-only participant; the
+        owner finds the change in the audit trail.
+      parameters:
+        - description: My participant ID
+          in: path
+          name: participantId
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "422":
+          description: SHARE_OWNER_CANNOT_LEAVE
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Leave a shared account
+      tags:
+        - investment-account-sharing
   /me/shared-investment-invitations:
     get:
       description: Invitations addressed to my account or to my account's email
@@ -874,6 +1004,135 @@ paths:
       summary: Leave a shared investment
       tags:
         - sharing
+  /me/shared-wallet-invitations:
+    get:
+      description: Invitations addressed to my account or to my account's email
+        (case-insensitive), including ones sent before I registered. Shows the
+        wallet and my share, never the owner's space.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/wallets.InvitationDTO"
+                type: array
+      security:
+        - BearerAuth: []
+      summary: My pending shared-wallet invitations
+      tags:
+        - wallet-sharing
+  "/me/shared-wallet-invitations/{participantId}/accept":
+    post:
+      description: The wallet is attached to the given space (you must be a member of
+        it, and it must not be the owner's space); that space then counts my
+        share and lists it with `include=shared`.
+      parameters:
+        - description: Invitation (participant) ID
+          in: path
+          name: participantId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/wallets.acceptRequest"
+        description: Space to attach it to
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/wallets.AcceptResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "409":
+          description: SHARE_INVITATION_ANSWERED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Accept a shared-wallet invitation
+      tags:
+        - wallet-sharing
+  "/me/shared-wallet-invitations/{participantId}/decline":
+    post:
+      parameters:
+        - description: Invitation (participant) ID
+          in: path
+          name: participantId
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "409":
+          description: SHARE_INVITATION_ANSWERED
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Decline a shared-wallet invitation (the share stays allocated until the
+        owner changes it)
+      tags:
+        - wallet-sharing
+  "/me/shared-wallets/{participantId}/leave":
+    post:
+      description: My share stays allocated but becomes a name-only participant; the
+        owner finds the change in the audit trail.
+      parameters:
+        - description: My participant ID
+          in: path
+          name: participantId
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "422":
+          description: SHARE_OWNER_CANNOT_LEAVE
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Leave a shared wallet
+      tags:
+        - wallet-sharing
   /spaces:
     get:
       responses:
@@ -1939,6 +2198,404 @@ paths:
       summary: Reserve part of a wallet for a goal (0 removes the reservation)
       tags:
         - goals
+  "/spaces/{spaceId}/investment-accounts":
+    get:
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/investmentaccounts.ListResponse"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: List investment accounts with their combined valuation
+      tags:
+        - investment-accounts
+    post:
+      description: kind is SECURITIES (holds ID_STOCK/US_STOCK), EXCHANGE (CRYPTO) or
+        FUNDS (MUTUAL_FUND/GLOBAL_ETF). Names are unique per space
+        (case-insensitive, 409 ACCOUNT_NAME_TAKEN).
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/investmentaccounts.createRequest"
+        description: Account
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/investmentaccounts.AccountDTO"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "409":
+          description: ACCOUNT_NAME_TAKEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Create an investment account
+      tags:
+        - investment-accounts
+  "/spaces/{spaceId}/investment-accounts/{id}":
+    delete:
+      description: Only when it holds no investments (409 ACCOUNT_NOT_EMPTY — archive
+        it instead, with PATCH {archived:true}).
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Account ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: OWNER_ONLY
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "409":
+          description: ACCOUNT_NOT_EMPTY
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Delete an account
+      tags:
+        - investment-accounts
+    get:
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Account ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/investmentaccounts.AccountDTO"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Get an investment account with its combined valuation
+      tags:
+        - investment-accounts
+    patch:
+      description: "`archived: true` hides it from the active list without requiring
+        it to be empty; `archived: false` brings it back."
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Account ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/investmentaccounts.updateRequest"
+        description: Fields to change
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/investmentaccounts.AccountDTO"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "403":
+          description: OWNER_ONLY
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "409":
+          description: ACCOUNT_NAME_TAKEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Rename, archive or unarchive an account
+      tags:
+        - investment-accounts
+  "/spaces/{spaceId}/investment-accounts/{id}/participants":
+    delete:
+      description: Answers 204. With `?return=account` it answers 200 with the account
+        as it is now, so the client can update in place.
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Account ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - description: "account: answer 200 with the account instead of 204"
+          in: query
+          name: return
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/investmentaccounts.AccountDTO"
+        "204":
+          description: No Content
+        "403":
+          description: OWNER_ONLY
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: "Stop sharing: 100% returns to the owner and everyone else is removed
+        (owner only)"
+      tags:
+        - investment-account-sharing
+    get:
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Account ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/investmentaccounts.ParticipantsResponse"
+        "403":
+          description: OWNER_ONLY
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: List who an account is shared with (owner only)
+      tags:
+        - investment-account-sharing
+    put:
+      description: "Full replacement. Include yourself (`isOwner: true`, or your own
+        email) with a share above 0. Shares are percentages with up to 2
+        decimals and the shares of all participants must add up to exactly
+        100.00 (422 SHARE_TOTAL_INVALID); at most 10 people (422
+        PARTICIPANT_LIMIT). A participant with an `email` becomes INVITED, one
+        with only a `displayName` is ACTIVE right away. Every holding currently
+        grouped under the account (and any added later) inherits these shares.
+        Only the owner may edit the participant list (403 OWNER_ONLY for other
+        members of the space)."
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Account ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/investmentaccounts.SetParticipantsRequest"
+        description: Participants
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/investmentaccounts.SetParticipantsResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "403":
+          description: OWNER_ONLY
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "422":
+          description: SHARE_TOTAL_INVALID / PARTICIPANT_LIMIT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: "Share an account: replace the participant list (owner only)"
+      tags:
+        - investment-account-sharing
+  "/spaces/{spaceId}/investment-accounts/{id}/share-changes":
+    get:
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Account ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/investmentaccounts.ShareChangeDTO"
+                type: array
+        "403":
+          description: OWNER_ONLY
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Audit trail of an account's sharing arrangement, newest first (owner
+        only)
+      tags:
+        - investment-account-sharing
   "/spaces/{spaceId}/investments":
     get:
       description: "Values are the viewer's: for a shared investment `valuation` is my
@@ -2784,18 +3441,16 @@ paths:
       summary: Planned and actual share of every wrapper
       tags:
         - investments
-  "/spaces/{spaceId}/investments/wrappers/{assetType}/{wrapperKey}":
+  "/spaces/{spaceId}/investments/wrappers/{assetType}/{accountId}":
     patch:
-      description: "Edits one wrapper at a time. `wrapperKey` is the wrapper
-        lower-cased and URL-encoded (any casing and extra whitespace is
-        accepted; `_unassigned` is rejected). The percentages set in an asset
-        type may add up to at most 100.00; the rest stays unallocated (422
-        ALLOCATION_EXCEEDS_100, with `details.assigned` by the other wrappers
+      description: "Edits one account's target at a time. The percentages set in an
+        asset type may add up to at most 100.00; the rest stays unallocated (422
+        ALLOCATION_EXCEEDS_100, with `details.assigned` by the other accounts
         and `details.available`). `targetPct: null` clears the percentage. The
-        wrapper must hold a live investment or already have a percentage (404
-        WRAPPER_NOT_FOUND). Any member of the space may edit; every write
-        records who did it. The response carries the asset type's new assigned
-        and unallocated percentage."
+        account must exist in this space and its kind must match the asset type
+        (404 ACCOUNT_NOT_FOUND / 422 ACCOUNT_KIND_MISMATCH). Any member of the
+        space may edit; every write records who did it. The response carries the
+        asset type's new assigned and unallocated percentage."
       parameters:
         - description: Space ID
           in: path
@@ -2809,9 +3464,9 @@ paths:
           required: true
           schema:
             type: string
-        - description: Wrapper, lower-cased and URL-encoded
+        - description: Investment account ID
           in: path
-          name: wrapperKey
+          name: accountId
           required: true
           schema:
             type: string
@@ -2836,20 +3491,20 @@ paths:
               schema:
                 $ref: "#/components/schemas/httpx.ErrorEnvelope"
         "404":
-          description: space or WRAPPER_NOT_FOUND
+          description: space or ACCOUNT_NOT_FOUND
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/httpx.ErrorEnvelope"
         "422":
-          description: ALLOCATION_EXCEEDS_100
+          description: ALLOCATION_EXCEEDS_100 / ACCOUNT_KIND_MISMATCH
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/httpx.ErrorEnvelope"
       security:
         - BearerAuth: []
-      summary: Set or clear the percentage of one wrapper
+      summary: Set or clear the percentage of one account
       tags:
         - investments
   "/spaces/{spaceId}/invitations":
@@ -3459,6 +4114,301 @@ paths:
       summary: Net-worth summary
       tags:
         - net-worth
+  "/spaces/{spaceId}/recurring-plans":
+    get:
+      description: Plans waiting for a confirmation come first (by date), ended ones
+        last. `dueCount` is the number of active plans due today in the user's
+        time zone.
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/recurring.ListResponse"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: List recurring salary and expense plans
+      tags:
+        - recurring
+    post:
+      description: "An INCOME plan (salary) is received into the chosen wallet, an
+        EXPENSE plan is paid from it. Nothing is posted automatically: when a
+        plan is due the user confirms it. `categoryId` must be a category of the
+        same type."
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/recurring.createRequest"
+        description: Plan
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/recurring.PlanDTO"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "404":
+          description: WALLET_NOT_FOUND, CATEGORY_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "422":
+          description: CATEGORY_TYPE_MISMATCH
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Create a recurring plan
+      tags:
+        - recurring
+  "/spaces/{spaceId}/recurring-plans/{id}":
+    delete:
+      description: Transactions the plan already posted stay.
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Plan ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Delete a recurring plan
+      tags:
+        - recurring
+    get:
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Plan ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/recurring.PlanDTO"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Get a recurring plan
+      tags:
+        - recurring
+    patch:
+      description: "Send only the fields to change; `categoryId`, `note` and `endDate`
+        accept null to clear. Changing the schedule, or resuming a paused plan
+        (`isActive: true`), restarts counting from today, so the occurrences
+        missed while paused are not owed."
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Plan ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/recurring.updateRequest"
+        description: Fields to change
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/recurring.PlanDTO"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Update a recurring plan
+      tags:
+        - recurring
+  "/spaces/{spaceId}/recurring-plans/{id}/confirm":
+    post:
+      description: 'Records the occurrence as a real INCOME or EXPENSE transaction on
+        the plan''s wallet (dated on its due day) and moves the plan to its next
+        date. Send `{}` to use the plan''s amount, or `{"amount": "..."}` to
+        override it for this occurrence only. Refused when the plan is paused
+        (RECURRING_PLAN_PAUSED), has ended (RECURRING_PLAN_ENDED) or is not due
+        yet (RECURRING_NOT_DUE).'
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Plan ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/recurring.confirmRequest"
+        description: Optional amount override
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/recurring.ConfirmResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "404":
+          description: RECURRING_PLAN_NOT_FOUND, WALLET_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Confirm a due occurrence
+      tags:
+        - recurring
+  "/spaces/{spaceId}/recurring-plans/{id}/skip":
+    post:
+      description: Moves an active plan past its next occurrence without recording
+        anything (a month without rent, a missed salary).
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Plan ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/recurring.PlanDTO"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "422":
+          description: RECURRING_PLAN_PAUSED, RECURRING_PLAN_ENDED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Skip the next occurrence
+      tags:
+        - recurring
   "/spaces/{spaceId}/transactions":
     get:
       description: Newest first (occurredAt desc, id desc) with cursor pagination.
@@ -4023,16 +4973,25 @@ paths:
         - transfers
   "/spaces/{spaceId}/wallets":
     get:
-      description: Favorites first, then sortOrder. `total` is converted to the space
+      description: "Favorites first, then sortOrder. `total` is converted to the space
         base currency; wallets without a usable FX rate are left out and
         reported in `total.warnings`. Each item also carries `baseBalance` and
         `pctOfTotal` (percent of the total, 2 decimals, adding up to exactly
-        100.00; null without an FX rate) for pie charts.
+        100.00; null without an FX rate) for pie charts. With `?include=shared`,
+        also lists wallets shared into this space by another space's owner:
+        these come back `ownership: SHARED_IN`, read-only, with `myShareBps` and
+        `myBalance` (my share of the wallet's balance); they are not part of
+        `total`."
       parameters:
         - description: Space ID
           in: path
           name: spaceId
           required: true
+          schema:
+            type: string
+        - description: "shared: also include wallets shared into this space"
+          in: query
+          name: include
           schema:
             type: string
       responses:
@@ -4363,6 +5322,202 @@ paths:
       summary: Set my display preferences of a wallet (hide logo, name, type)
       tags:
         - wallets
+  "/spaces/{spaceId}/wallets/{id}/participants":
+    delete:
+      description: Answers 204. With `?return=wallet` it answers 200 with the wallet
+        as it is now, so the client can update in place.
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Wallet ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - description: "wallet: answer 200 with the wallet instead of 204"
+          in: query
+          name: return
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/wallets.WalletDTO"
+        "204":
+          description: No Content
+        "403":
+          description: OWNER_ONLY
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: "Stop sharing: 100% returns to the owner and everyone else is removed
+        (owner only)"
+      tags:
+        - wallet-sharing
+    get:
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Wallet ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/wallets.ParticipantsResponse"
+        "403":
+          description: OWNER_ONLY
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: List who a wallet is shared with (owner, or a member with emails masked)
+      tags:
+        - wallet-sharing
+    put:
+      description: "Full replacement. Include yourself (`isOwner: true`, or your own
+        email) with a share above 0. Shares are percentages with up to 2
+        decimals and the shares of all participants must add up to exactly
+        100.00 (422 SHARE_TOTAL_INVALID); at most 10 people (422
+        PARTICIPANT_LIMIT). A participant with an `email` becomes INVITED, one
+        with only a `displayName` is ACTIVE right away (someone without an
+        account). The response is identical whether or not an email belongs to
+        an account. Entries left out of the list are removed. This only changes
+        how the wallet is counted; who may spend from it is unaffected. Only the
+        owner may edit the participant list (403 OWNER_ONLY for other members of
+        the space)."
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Wallet ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/wallets.SetParticipantsRequest"
+        description: Participants
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/wallets.SetParticipantsResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "403":
+          description: OWNER_ONLY
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "422":
+          description: SHARE_TOTAL_INVALID / PARTICIPANT_LIMIT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: "Share a wallet: replace the participant list (owner only)"
+      tags:
+        - wallet-sharing
+  "/spaces/{spaceId}/wallets/{id}/share-changes":
+    get:
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Wallet ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/wallets.ShareChangeDTO"
+                type: array
+        "403":
+          description: OWNER_ONLY
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Audit trail of a wallet's sharing arrangement, newest first (owner only)
+      tags:
+        - wallet-sharing
   "/spaces/{spaceId}/wallets/{id}/top-up":
     post:
       parameters:
@@ -5109,6 +6264,214 @@ components:
         requestId:
           type: string
       type: object
+    investmentaccounts.AcceptResponse:
+      properties:
+        accountId:
+          type: string
+        spaceId:
+          type: string
+      type: object
+    investmentaccounts.AccountDTO:
+      properties:
+        archivedAt:
+          type: string
+        cost:
+          type: string
+        createdAt:
+          type: string
+        currency:
+          example: USD
+          type: string
+        holdings:
+          type: integer
+        id:
+          type: string
+        isShared:
+          type: boolean
+        kind:
+          enum:
+            - SECURITIES
+            - EXCHANGE
+            - FUNDS
+          type: string
+        myShareBps:
+          example: 10000
+          type: integer
+        name:
+          type: string
+        ownership:
+          description: Ownership is OWNER for this space's own accounts and SHARED_IN for
+            ones shared in.
+          enum:
+            - OWNER
+            - SHARED_IN
+          type: string
+        unrealizedPl:
+          type: string
+        value:
+          description: >-
+            Value, Cost and UnrealizedPL are the viewer's share (the whole
+            account unless it is shared),
+
+            in the space's base currency.
+          type: string
+      type: object
+    investmentaccounts.InvitationDTO:
+      properties:
+        account:
+          properties:
+            kind:
+              enum:
+                - SECURITIES
+                - EXCHANGE
+                - FUNDS
+              type: string
+            name:
+              type: string
+          type: object
+        invitedAt:
+          type: string
+        ownerName:
+          type: string
+        participantId:
+          type: string
+        shareBps:
+          type: integer
+        sharePct:
+          example: "30.00"
+          type: string
+      type: object
+    investmentaccounts.ListResponse:
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/investmentaccounts.AccountDTO"
+          type: array
+      type: object
+    investmentaccounts.ParticipantDTO:
+      properties:
+        displayName:
+          type: string
+        email:
+          type: string
+        id:
+          type: string
+        invitedAt:
+          type: string
+        isMe:
+          type: boolean
+        role:
+          enum:
+            - OWNER
+            - PARTICIPANT
+          type: string
+        shareBps:
+          example: 3000
+          type: integer
+        sharePct:
+          example: "30.00"
+          type: string
+        status:
+          enum:
+            - ACTIVE
+            - INVITED
+            - DECLINED
+            - REMOVED
+          type: string
+      type: object
+    investmentaccounts.ParticipantsResponse:
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/investmentaccounts.ParticipantDTO"
+          type: array
+      type: object
+    investmentaccounts.SetParticipantsRequest:
+      properties:
+        participants:
+          items:
+            $ref: "#/components/schemas/investmentaccounts.participantRequest"
+          maxItems: 50
+          minItems: 1
+          type: array
+      required:
+        - participants
+      type: object
+    investmentaccounts.SetParticipantsResponse:
+      properties:
+        account:
+          $ref: "#/components/schemas/investmentaccounts.AccountDTO"
+        items:
+          items:
+            $ref: "#/components/schemas/investmentaccounts.ParticipantDTO"
+          type: array
+      type: object
+    investmentaccounts.ShareChangeDTO:
+      properties:
+        after:
+          type: object
+        before:
+          type: object
+        changedById:
+          type: string
+        createdAt:
+          type: string
+        id:
+          type: string
+      type: object
+    investmentaccounts.acceptRequest:
+      properties:
+        spaceId:
+          type: string
+      required:
+        - spaceId
+      type: object
+    investmentaccounts.createRequest:
+      properties:
+        kind:
+          enum:
+            - SECURITIES
+            - EXCHANGE
+            - FUNDS
+          type: string
+        name:
+          maxLength: 60
+          minLength: 1
+          type: string
+      required:
+        - kind
+        - name
+      type: object
+    investmentaccounts.participantRequest:
+      properties:
+        displayName:
+          maxLength: 120
+          minLength: 1
+          type: string
+        email:
+          maxLength: 254
+          type: string
+        isOwner:
+          type: boolean
+        participantId:
+          type: string
+        sharePct:
+          example: "30.00"
+          maxLength: 16
+          type: string
+      required:
+        - displayName
+        - sharePct
+      type: object
+    investmentaccounts.updateRequest:
+      properties:
+        archived:
+          type: boolean
+        name:
+          maxLength: 60
+          minLength: 1
+          type: string
+      type: object
     investments.AcceptResponse:
       properties:
         investmentId:
@@ -5232,6 +6595,13 @@ components:
       type: object
     investments.CreateRequestDoc:
       properties:
+        accountId:
+          description: >-
+            AccountID groups the investment under a securities/exchange/funds
+            account (see
+
+            POST/GET /spaces/{spaceId}/investment-accounts); kind must match the asset type.
+          type: string
         assetType:
           enum:
             - CRYPTO
@@ -5275,14 +6645,6 @@ components:
         quoteCurrency:
           type: string
         symbol:
-          type: string
-        wrapper:
-          description: "Wrapper is the exchange, broker or platform holding the position
-            (1 to 60 characters). This is the only field for it. An old client
-            may still send details.exchangeOrWallet, details.broker or
-            details.platform: they are accepted for one release and mapped into
-            the wrapper when it is omitted, but never stored or returned."
-          example: Binance
           type: string
       type: object
     investments.FieldMeta:
@@ -5334,6 +6696,10 @@ components:
       type: object
     investments.InvestmentDTO:
       properties:
+        accountId:
+          description: AccountID groups the investment under a securities/exchange/funds
+            account; null when ungrouped.
+          type: string
         assetType:
           enum:
             - CRYPTO
@@ -5438,11 +6804,6 @@ components:
             - $ref: "#/components/schemas/investments.Valuation"
           description: "Valuation is the viewer's part: the whole investment unless it is
             shared."
-        wrapper:
-          description: Wrapper is the exchange, broker or platform the position is held
-            on; null when unknown.
-          example: Binance
-          type: string
       type: object
     investments.InvitationDTO:
       properties:
@@ -5527,6 +6888,15 @@ components:
       type: object
     investments.PatchInput:
       properties:
+        accountId:
+          description: >-
+            AccountID moves the investment into (or out of, with null) a
+            securities/exchange/funds
+
+            account; kind must match the asset type. 409 INVESTMENT_HAS_PARTICIPANTS if the investment
+
+            is itself shared and the target account is shared.
+          type: string
         assetType:
           type: string
         avgBuyPrice:
@@ -5565,10 +6935,6 @@ components:
           maxLength: 8
           type: string
         symbol:
-          type: string
-        wrapper:
-          description: Wrapper sets the exchange, broker or platform holding the position;
-            null clears it.
           type: string
       type: object
     investments.PositionDTO:
@@ -5628,6 +6994,9 @@ components:
       type: object
     investments.SetTargetResponse:
       properties:
+        accountId:
+          description: AccountID is null for the unassigned group.
+          type: string
         actualPct:
           description: ActualPct is the wrapper's share of its asset type's value; null
             when the asset type is worth 0.
@@ -5659,7 +7028,7 @@ components:
           example: "40.00"
           type: string
         wrapper:
-          description: Wrapper is the display name; null for the unassigned group.
+          description: Wrapper is the account's display name; null for the unassigned group.
           example: Binance
           type: string
       type: object
@@ -5979,6 +7348,9 @@ components:
       type: object
     investments.WrapperAllocationDTO:
       properties:
+        accountId:
+          description: AccountID is null for the unassigned group.
+          type: string
         actualPct:
           description: ActualPct is the wrapper's share of its asset type's value; null
             when the asset type is worth 0.
@@ -6008,7 +7380,7 @@ components:
           example: "40.00"
           type: string
         wrapper:
-          description: Wrapper is the display name; null for the unassigned group.
+          description: Wrapper is the account's display name; null for the unassigned group.
           example: Binance
           type: string
       type: object
@@ -6578,6 +7950,201 @@ components:
             - OTHER
           type: string
       type: object
+    recurring.ConfirmResponse:
+      properties:
+        plan:
+          $ref: "#/components/schemas/recurring.PlanDTO"
+        transactionId:
+          type: string
+      type: object
+    recurring.ListResponse:
+      properties:
+        dueCount:
+          description: DueCount is how many active plans wait for a confirmation today
+            (the sidebar badge).
+          type: integer
+        items:
+          items:
+            $ref: "#/components/schemas/recurring.PlanDTO"
+          type: array
+      type: object
+    recurring.PlanDTO:
+      properties:
+        amount:
+          description: in the wallet's currency
+          example: "5000000"
+          type: string
+        categoryIcon:
+          type: string
+        categoryId:
+          type: string
+        categoryName:
+          type: string
+        createdAt:
+          type: string
+        dayOfMonth:
+          description: MONTHLY only
+          type: integer
+        endDate:
+          example: 2027-12-25
+          type: string
+        frequency:
+          enum:
+            - WEEKLY
+            - MONTHLY
+            - YEARLY
+          type: string
+        id:
+          type: string
+        isActive:
+          type: boolean
+        isDue:
+          description: active and NextDueDate is today or earlier (the user's today)
+          type: boolean
+        kind:
+          enum:
+            - INCOME
+            - EXPENSE
+          type: string
+        name:
+          type: string
+        nextDueDate:
+          description: NextDueDate is the next occurrence waiting to be confirmed or
+            skipped; null once the plan has ended.
+          example: 2026-12-25
+          type: string
+        note:
+          type: string
+        startDate:
+          example: 2026-12-25
+          type: string
+        status:
+          description: Status is ACTIVE, PAUSED or ENDED.
+          enum:
+            - ACTIVE
+            - PAUSED
+            - ENDED
+          type: string
+        walletCurrency:
+          example: IDR
+          type: string
+        walletDeleted:
+          description: "WalletDeleted: the wallet was deleted; edit the plan to pick
+            another before confirming."
+          type: boolean
+        walletIcon:
+          type: string
+        walletId:
+          type: string
+        walletName:
+          type: string
+      type: object
+    recurring.confirmRequest:
+      properties:
+        amount:
+          description: Amount overrides the plan's amount for this occurrence only.
+          example: "5200000"
+          type: string
+      type: object
+    recurring.createRequest:
+      properties:
+        amount:
+          example: "5000000"
+          type: string
+        categoryId:
+          type: string
+        dayOfMonth:
+          description: DayOfMonth (MONTHLY only, 1 to 31) defaults to the start date's
+            day; a short month runs on its last day.
+          type: integer
+        endDate:
+          example: 2027-12-25
+          type: string
+        frequency:
+          enum:
+            - WEEKLY
+            - MONTHLY
+            - YEARLY
+          type: string
+        isActive:
+          type: boolean
+        kind:
+          enum:
+            - INCOME
+            - EXPENSE
+          type: string
+        name:
+          maxLength: 200
+          type: string
+        note:
+          maxLength: 500
+          type: string
+        startDate:
+          description: "StartDate defaults to the user's today. Occurrences are counted
+            from today at the earliest: a plan never starts with a backlog."
+          example: 2026-12-25
+          type: string
+        walletId:
+          type: string
+      required:
+        - amount
+        - frequency
+        - kind
+        - name
+        - walletId
+      type: object
+    recurring.opt-int:
+      properties:
+        set:
+          type: boolean
+        value:
+          type: integer
+      type: object
+    recurring.opt-string:
+      properties:
+        set:
+          type: boolean
+        value:
+          type: string
+      type: object
+    recurring.updateRequest:
+      properties:
+        amount:
+          type: string
+        categoryId:
+          description: null clears it
+          type: string
+        dayOfMonth:
+          $ref: "#/components/schemas/recurring.opt-int"
+        endDate:
+          allOf:
+            - $ref: "#/components/schemas/recurring.opt-string"
+          description: null clears it
+        frequency:
+          enum:
+            - WEEKLY
+            - MONTHLY
+            - YEARLY
+          type: string
+        isActive:
+          type: boolean
+        kind:
+          enum:
+            - INCOME
+            - EXPENSE
+          type: string
+        name:
+          maxLength: 200
+          type: string
+        note:
+          allOf:
+            - $ref: "#/components/schemas/recurring.opt-string"
+          description: null clears it
+        startDate:
+          type: string
+        walletId:
+          type: string
+      type: object
     server.StatusResponse:
       properties:
         status:
@@ -6791,6 +8358,19 @@ components:
           type: string
         realizedPl:
           type: string
+        splits:
+          description: >-
+            Splits and ToWalletSplits attribute this transaction's effect on
+            `wallet` (or
+
+            `toWallet`) between that wallet's participants, by their current percentage
+
+            share. Present only when the respective wallet is shared (Phase P20); absent
+
+            otherwise. Computed at read time, never stored.
+          items:
+            $ref: "#/components/schemas/transactions.TransactionSplitDTO"
+          type: array
         systemKey:
           description: >-
             SystemKey is set on transactions the backend wrote itself, so the
@@ -6810,6 +8390,10 @@ components:
           type: string
         toWallet:
           $ref: "#/components/schemas/transactions.Ref"
+        toWalletSplits:
+          items:
+            $ref: "#/components/schemas/transactions.TransactionSplitDTO"
+          type: array
         type:
           enum:
             - INCOME
@@ -6824,6 +8408,18 @@ components:
           type: string
         wallet:
           $ref: "#/components/schemas/transactions.Ref"
+      type: object
+    transactions.TransactionSplitDTO:
+      properties:
+        amount:
+          type: string
+        displayName:
+          type: string
+        participantId:
+          type: string
+        shareBps:
+          example: 3000
+          type: integer
       type: object
     transactions.createRequest:
       properties:
@@ -7011,6 +8607,13 @@ components:
       required:
         - pin
       type: object
+    wallets.AcceptResponse:
+      properties:
+        spaceId:
+          type: string
+        walletId:
+          type: string
+      type: object
     wallets.CardStyle:
       properties:
         color:
@@ -7076,6 +8679,29 @@ components:
         hideType:
           type: boolean
       type: object
+    wallets.InvitationDTO:
+      properties:
+        invitedAt:
+          type: string
+        ownerName:
+          type: string
+        participantId:
+          type: string
+        shareBps:
+          type: integer
+        sharePct:
+          example: "30.00"
+          type: string
+        wallet:
+          properties:
+            currency:
+              type: string
+            icon:
+              type: string
+            name:
+              type: string
+          type: object
+      type: object
     wallets.ListResponse:
       properties:
         items:
@@ -7084,6 +8710,48 @@ components:
           type: array
         total:
           $ref: "#/components/schemas/currency.AggregateResult"
+      type: object
+    wallets.ParticipantDTO:
+      properties:
+        amount:
+          description: Amount is this person's part of the wallet balance, in the wallet's
+            currency.
+          type: string
+        displayName:
+          type: string
+        email:
+          type: string
+        id:
+          type: string
+        invitedAt:
+          type: string
+        isMe:
+          type: boolean
+        role:
+          enum:
+            - OWNER
+            - PARTICIPANT
+          type: string
+        shareBps:
+          example: 3000
+          type: integer
+        sharePct:
+          example: "30.00"
+          type: string
+        status:
+          enum:
+            - ACTIVE
+            - INVITED
+            - DECLINED
+            - REMOVED
+          type: string
+      type: object
+    wallets.ParticipantsResponse:
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/wallets.ParticipantDTO"
+          type: array
       type: object
     wallets.PrefsRequest:
       properties:
@@ -7105,6 +8773,39 @@ components:
         id:
           type: string
         name:
+          type: string
+      type: object
+    wallets.SetParticipantsRequest:
+      properties:
+        participants:
+          items:
+            $ref: "#/components/schemas/wallets.participantRequest"
+          maxItems: 50
+          minItems: 1
+          type: array
+      required:
+        - participants
+      type: object
+    wallets.SetParticipantsResponse:
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/wallets.ParticipantDTO"
+          type: array
+        wallet:
+          $ref: "#/components/schemas/wallets.WalletDTO"
+      type: object
+    wallets.ShareChangeDTO:
+      properties:
+        after:
+          type: object
+        before:
+          type: object
+        changedById:
+          type: string
+        createdAt:
+          type: string
+        id:
           type: string
       type: object
     wallets.Template:
@@ -7155,10 +8856,32 @@ components:
           type: string
         isFavorite:
           type: boolean
+        isShared:
+          type: boolean
+        myBalance:
+          type: string
+        myShareBps:
+          description: >-
+            MyShareBps and MyBalance are set only for a SHARED_IN wallet: the
+            viewer's
+
+            percentage of it and their share of Balance, in the wallet's own currency.
+          example: 3000
+          type: integer
         name:
           type: string
         overReserved:
           type: boolean
+        ownership:
+          description: >-
+            Ownership is OWNER for this space's own wallets and SHARED_IN for
+            ones shared
+
+            into it by someone else (read-only; present only with ?include=shared).
+          enum:
+            - OWNER
+            - SHARED_IN
+          type: string
         pctOfTotal:
           example: "33.33"
           type: string
@@ -7179,6 +8902,13 @@ components:
             - CASH
             - OTHER
           type: string
+      type: object
+    wallets.acceptRequest:
+      properties:
+        spaceId:
+          type: string
+      required:
+        - spaceId
       type: object
     wallets.createRequest:
       properties:
@@ -7210,6 +8940,27 @@ components:
         - icon
         - name
         - type
+      type: object
+    wallets.participantRequest:
+      properties:
+        displayName:
+          maxLength: 120
+          minLength: 1
+          type: string
+        email:
+          maxLength: 254
+          type: string
+        isOwner:
+          type: boolean
+        participantId:
+          type: string
+        sharePct:
+          example: "30.00"
+          maxLength: 16
+          type: string
+      required:
+        - displayName
+        - sharePct
       type: object
     wallets.reorderRequest:
       properties:
