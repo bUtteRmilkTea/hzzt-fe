@@ -25,7 +25,7 @@ function WrapperSection({
   spaceId: string
   targets: readonly WrapperTarget[]
 }) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(false)
   const target = targets.find((t) => t.assetType === group.assetType && t.key === w.key)
   const bodyId = `wrapper-${group.assetType}-${w.key}`.replace(/\W+/g, '-')
   return (

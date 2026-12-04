@@ -22,7 +22,7 @@ const closeButton =
 
 /**
  * One API, two presentations: a drag-to-dismiss bottom sheet (Vaul) below 1024px
- * and a right-side drawer (Radix) at 1024px and above. Both trap focus, close on
+ * and a floating, inset right-side modal (Radix) at 1024px and above. Both trap focus, close on
  * Escape and lock page scroll.
  */
 export function SheetShell({
@@ -43,7 +43,7 @@ export function SheetShell({
         <Dialog.Portal>
           <Dialog.Overlay className="drawer-overlay fixed inset-0 z-50 bg-overlay" />
           <Dialog.Content
-            className="drawer-slide fixed inset-y-0 right-0 z-50 flex h-dvh w-[min(28rem,100vw)] flex-col border-l border-border bg-surface-2 shadow-sheet"
+            className="drawer-slide fixed top-5 right-5 bottom-5 z-50 flex w-[min(28rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-3xl border border-border bg-surface-2 shadow-sheet"
             {...(description ? {} : { 'aria-describedby': undefined })}
           >
             <div className="sheet-top flex items-start justify-between gap-4 px-6">

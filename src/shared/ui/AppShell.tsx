@@ -1,7 +1,23 @@
 import { Link, type LinkProps } from '@tanstack/react-router'
-import { Clock, House, Landmark, Plus, Wallet } from 'lucide-react'
+import {
+  Clock,
+  House,
+  Inbox,
+  Landmark,
+  Moon,
+  Plus,
+  Repeat,
+  Sun,
+  Target,
+  Wallet,
+} from 'lucide-react'
 import * as m from 'motion/react-m'
-import type { ComponentType, ReactNode } from 'react'
+import type { ComponentType, MouseEvent, ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import { useSession } from '@/app/providers/SessionProvider'
+import { useTheme } from '@/app/providers/ThemeProvider'
+import { useInbox } from '@/features/inbox/hooks'
+import { useDueCount } from '@/features/recurring/hooks'
 import { useSpring } from '@/shared/motion'
 import { cn } from './cn'
 import { useLayout } from './layout'
@@ -23,23 +39,37 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/s/$spaceId/assets', label: 'Assets', icon: Landmark },
 ]
 
+/** Top bar only; on a phone the tab bar keeps its four slots and Recurring sits in Settings. */
+const TOP_ONLY_ITEMS: readonly NavItem[] = [
+  { to: '/s/$spaceId/goals', label: 'Goals', icon: Target },
+  { to: '/s/$spaceId/recurring', label: 'Recurring', icon: Repeat },
+]
+
 interface AppShellProps {
   children: ReactNode
   onAdd: () => void
   /** The active space, used to build every nav link. */
   spaceId: string
-  /** Top bar content (space switcher, settings, reveal toggle). Provided by the route. */
-  header?: ReactNode
+  /** The space switcher. It is the brand block on desktop and the header's left side on a phone. */
+  brand?: ReactNode
+  /** Extra header control shown before the others (the reveal-amounts toggle). */
+  reveal?: ReactNode
 }
+
+const roundButton =
+  'inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-surface-1 text-label shadow-card transition-transform duration-150 hover:bg-surface-3 active:scale-[0.97]'
 
 function NavLink({
   item,
   layout,
   spaceId,
+  badge = 0,
 }: {
   item: NavItem
-  layout: 'tab' | 'side'
+  layout: 'tab' | 'top'
   spaceId: string
+  /** A count shown after the label (plans waiting for a confirmation). */
+  badge?: number
 }) {
   const Icon = item.icon
   return (
@@ -48,47 +78,165 @@ function NavLink({
       params={{ spaceId }}
       activeOptions={{ exact: item.exact ?? false }}
       className={cn(
-        'group relative z-10 flex items-center text-label-secondary transition-colors duration-150 [&.active]:text-label',
+        'group relative z-10 flex items-center text-label-secondary transition-colors duration-150 [&.active]:text-hero-label',
         layout === 'tab'
           ? 'min-h-12 min-w-12 flex-1 flex-col justify-center gap-0.5 rounded-full text-xs font-medium'
-          : 'min-h-12 justify-center gap-3 rounded-md px-3 text-base font-medium hover:bg-surface-3/60 xl:justify-start',
+          : 'min-h-12 justify-center gap-2 rounded-full px-4 text-sm font-medium hover:text-label [&.active]:hover:text-hero-label',
       )}
     >
-      <Icon aria-hidden className="size-6 group-[.active]:text-accent" />
-      <span className={cn(layout === 'side' && 'sr-only xl:not-sr-only')}>{item.label}</span>
+      <Icon aria-hidden className={layout === 'tab' ? 'size-6' : 'size-5'} />
+      <span className={cn(layout === 'top' && 'sr-only min-[1180px]:not-sr-only')}>
+        {item.label}
+      </span>
+      {badge > 0 ? (
+        <span
+          role="status"
+          aria-label={`${badge} due`}
+          className="min-w-5 rounded-full bg-hero-bg px-1.5 text-center text-xs font-semibold text-hero-label group-[.active]:bg-hero-label group-[.active]:text-hero-bg"
+        >
+          {badge}
+        </span>
+      ) : null}
     </Link>
   )
 }
 
-function AddButton({ onAdd, layout }: { onAdd: () => void; layout: 'tab' | 'side' }) {
+function AddButton({ onAdd, layout }: { onAdd: () => void; layout: 'tab' | 'top' }) {
   const press = useSpring('press')
   return (
     <m.button
       type="button"
       onClick={onAdd}
       aria-label="Add transaction"
-      whileTap={{ scale: 0.92 }}
+      whileTap={{ scale: 0.95 }}
       transition={press}
       className={cn(
-        'flex items-center justify-center bg-accent text-accent-label shadow-card',
+        'flex items-center justify-center bg-hero-bg text-hero-label',
         layout === 'tab'
-          ? 'mx-1 size-14 shrink-0 rounded-full'
-          : 'min-h-12 w-full gap-2 rounded-full px-0 font-semibold',
+          ? 'mx-1 size-14 shrink-0 rounded-full shadow-card'
+          : 'min-h-12 shrink-0 gap-2 rounded-full px-5 text-sm font-semibold',
       )}
     >
-      <Plus aria-hidden className="size-6" />
-      {layout === 'side' ? <span className="sr-only xl:not-sr-only">Add</span> : null}
+      <Plus aria-hidden className={layout === 'tab' ? 'size-6' : 'size-5'} />
+      {layout === 'top' ? <span>Add</span> : null}
     </m.button>
   )
 }
 
-function SideNav({ spaceId }: { spaceId: string }) {
-  const { ref, box, animate } = useNavIndicator()
+function ThemeToggle() {
+  const { resolved, setTheme } = useTheme()
+  const toLight = resolved === 'dark'
+  const onClick = (e: MouseEvent<HTMLButtonElement>) => {
+    const next = toLight ? 'light' : 'dark'
+    const forced = document.documentElement.dataset.motion === 'on'
+    const reduce = !forced && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduce || !document.startViewTransition) {
+      setTheme(next)
+      return
+    }
+    // Ripple: the new theme is revealed through a circle growing from the button.
+    const rect = e.currentTarget.getBoundingClientRect()
+    const x = rect.left + rect.width / 2
+    const y = rect.top + rect.height / 2
+    const radius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    )
+    const transition = document.startViewTransition(() => {
+      flushSync(() => setTheme(next))
+    })
+    void transition.ready.then(() => {
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        {
+          duration: 1200,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          pseudoElement: '::view-transition-new(root)',
+        },
+      )
+    })
+  }
   return (
-    <nav ref={ref} aria-label="Primary" className="relative flex flex-col gap-1">
-      <NavIndicator box={box} animate={animate} shape="md" />
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={toLight ? 'Switch to light theme' : 'Switch to dark theme'}
+      data-tip={toLight ? 'Light theme' : 'Dark theme'}
+      className={cn(roundButton, 'tip')}
+    >
+      {toLight ? <Sun aria-hidden className="size-5" /> : <Moon aria-hidden className="size-5" />}
+    </button>
+  )
+}
+
+/** The inbox: shared wallets and investments waiting for an answer. The badge is their count. */
+function InboxButton() {
+  const { count } = useInbox()
+  return (
+    <Link
+      to="/inbox"
+      aria-label={count > 0 ? `Inbox, ${count} waiting` : 'Inbox'}
+      data-tip="Inbox"
+      className={cn(roundButton, 'tip relative')}
+    >
+      <Inbox aria-hidden className="size-5" />
+      {count > 0 ? (
+        <span
+          aria-hidden
+          className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-hero-bg px-1 text-center text-xs font-semibold text-hero-label ring-2 ring-bg"
+        >
+          {count}
+        </span>
+      ) : null}
+    </Link>
+  )
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : [parts[0]]
+  return letters
+    .map((p) => p?.[0] ?? '')
+    .join('')
+    .toUpperCase()
+}
+
+/** Opens Settings. The initials are decoration; the label names the destination. */
+function AvatarLink() {
+  const { user } = useSession()
+  return (
+    <Link
+      to="/settings"
+      aria-label="Settings"
+      data-tip="Settings"
+      className="tip inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-surface-3 text-sm font-semibold text-label transition-transform duration-150 hover:bg-border-strong active:scale-[0.97]"
+    >
+      <span aria-hidden>{user ? initials(user.name) || '·' : '·'}</span>
+    </Link>
+  )
+}
+
+function TopNav({ spaceId }: { spaceId: string }) {
+  const { ref, box, animate } = useNavIndicator()
+  const due = useDueCount(spaceId)
+  return (
+    <nav
+      ref={ref}
+      aria-label="Primary"
+      className="relative flex items-center gap-1 rounded-full bg-surface-1 p-1.5 shadow-card"
+    >
+      <NavIndicator box={box} animate={animate} shape="full" tone="ink" />
       {NAV_ITEMS.map((item) => (
-        <NavLink key={item.label} item={item} layout="side" spaceId={spaceId} />
+        <NavLink key={item.label} item={item} layout="top" spaceId={spaceId} />
+      ))}
+      {TOP_ONLY_ITEMS.map((item) => (
+        <NavLink
+          key={item.label}
+          item={item}
+          layout="top"
+          spaceId={spaceId}
+          badge={item.label === 'Recurring' ? due : 0}
+        />
       ))}
     </nav>
   )
@@ -102,9 +250,9 @@ function TabNav({ spaceId, onAdd }: { spaceId: string; onAdd: () => void }) {
       ref={ref}
       aria-label="Primary"
       style={{ bottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}
-      className="fixed inset-x-4 z-40 mx-auto flex max-w-md items-center rounded-full border border-border bg-surface-2 px-2 py-1.5 shadow-sheet supports-[backdrop-filter]:bg-chrome supports-[backdrop-filter]:backdrop-blur-[20px]"
+      className="fixed inset-x-4 z-40 mx-auto flex max-w-md items-center rounded-full bg-surface-1 px-2 py-1.5 shadow-sheet supports-[backdrop-filter]:bg-chrome supports-[backdrop-filter]:backdrop-blur-[20px]"
     >
-      <NavIndicator box={box} animate={animate} shape="full" />
+      <NavIndicator box={box} animate={animate} shape="full" tone="ink" />
       <NavLink item={home} layout="tab" spaceId={spaceId} />
       <NavLink item={history} layout="tab" spaceId={spaceId} />
       <AddButton onAdd={onAdd} layout="tab" />
@@ -115,42 +263,39 @@ function TabNav({ spaceId, onAdd }: { spaceId: string; onAdd: () => void }) {
 }
 
 /** One shell, chosen by a single media query (read once in LayoutProvider). */
-export function AppShell({ children, onAdd, spaceId, header }: AppShellProps) {
+export function AppShell({ children, onAdd, spaceId, brand, reveal }: AppShellProps) {
   const { isDesktop } = useLayout()
 
   if (isDesktop) {
     return (
       <div className="min-h-dvh">
-        <aside className="fixed inset-y-0 left-0 flex w-16 flex-col gap-2 border-r border-border bg-surface-1 p-2 xl:w-60 xl:p-4">
-          <p className="px-3 pt-2 pb-4 text-center text-lg font-medium xl:text-left">
-            <span className="xl:hidden">H</span>
-            <span className="hidden xl:inline">HZZT</span>
-          </p>
-          <SideNav spaceId={spaceId} />
-          <div className="mt-4">
-            <AddButton onAdd={onAdd} layout="side" />
+        <header className="sticky top-0 z-30 grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-8 pt-[calc(var(--safe-top)+1.5rem)] pb-4">
+          <div className="flex min-w-0 items-center">{brand}</div>
+          <TopNav spaceId={spaceId} />
+          <div className="flex items-center justify-end gap-2">
+            {reveal}
+            <ThemeToggle />
+            <InboxButton />
+            <AvatarLink />
+            <AddButton onAdd={onAdd} layout="top" />
           </div>
-        </aside>
-        <div className="ml-16 min-h-dvh xl:ml-60">
-          {header ? (
-            <header className="flex items-center justify-between gap-3 border-b border-border px-8 py-3">
-              {header}
-            </header>
-          ) : null}
-          <main className="p-8">{children}</main>
-        </div>
+        </header>
+        <main className="px-[var(--content-px)] pt-4 pb-12">{children}</main>
       </div>
     )
   }
 
   return (
     <div className="min-h-dvh">
-      {header ? (
-        <header className="pt-safe sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border bg-bg/90 px-4 py-2 backdrop-blur-[20px]">
-          {header}
-        </header>
-      ) : null}
-      <main className="px-4 pt-6 pb-32">{children}</main>
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-bg/90 px-4 pt-[calc(var(--safe-top)+0.75rem)] pb-2 backdrop-blur-[20px]">
+        {brand}
+        <div className="flex items-center gap-1">
+          {reveal}
+          <InboxButton />
+          <AvatarLink />
+        </div>
+      </header>
+      <main className="px-[var(--content-px)] pt-6 pb-32">{children}</main>
       <TabNav spaceId={spaceId} onAdd={onAdd} />
     </div>
   )

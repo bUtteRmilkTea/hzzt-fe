@@ -15,7 +15,7 @@ export function Collapsible({ open, className, children, ...props }: Collapsible
     <div
       data-state={open ? 'open' : 'closed'}
       className={cn(
-        'grid transition-[grid-template-rows] duration-[var(--dur-base)] ease-out',
+        'grid transition-[grid-template-rows] duration-[var(--dur-base)] ease-[var(--ease-out)]',
         open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
         className,
       )}

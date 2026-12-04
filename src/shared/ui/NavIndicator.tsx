@@ -67,20 +67,24 @@ export function NavIndicator({
   box,
   animate,
   shape,
+  tone = 'soft',
 }: {
   box: Box | null
   animate: boolean
   shape: 'md' | 'full'
+  /** `ink` is the inverted pill (black on light, white on dark) and the active label flips with it. */
+  tone?: 'soft' | 'ink'
 }) {
   return (
     <span
       aria-hidden
       data-testid="nav-indicator"
       className={cn(
-        'pointer-events-none absolute top-0 left-0 z-0 bg-surface-3',
+        'pointer-events-none absolute top-0 left-0 z-0',
+        tone === 'ink' ? 'bg-hero-bg' : 'bg-surface-3',
         shape === 'full' ? 'rounded-full' : 'rounded-md',
         animate &&
-          'transition-[transform,width,height,opacity] duration-[var(--dur-slow,350ms)] ease-[cubic-bezier(0.22,0.61,0.36,1)]',
+          'transition-[transform,width,height,opacity] duration-[220ms] ease-[var(--ease-out)]',
       )}
       style={{
         width: box?.w ?? 0,

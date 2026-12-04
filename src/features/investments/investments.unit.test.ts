@@ -164,13 +164,10 @@ describe('auto pricing', () => {
   it('a symbol is enough: the server resolves it to an instrument', () => {
     expect(ok('CRYPTO', values('CRYPTO', { priceMode: 'AUTO', instrumentId: '' }))).toBe(true)
   })
-  it('is refused for types that do not support it (Indonesian stocks, mutual funds)', () => {
+  it('is refused for types that do not support it (mutual funds)', () => {
     expect(
-      errors(
-        'ID_STOCK',
-        values('ID_STOCK', { priceMode: 'AUTO', quantity: '' }, { lots: '1' }),
-      ).join(),
-    ).toMatch(/Automatic pricing is not available/)
+      ok('ID_STOCK', values('ID_STOCK', { priceMode: 'AUTO', quantity: '' }, { lots: '1' })),
+    ).toBe(true)
     expect(
       errors(
         'MUTUAL_FUND',

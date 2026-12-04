@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { cardClass } from './Card'
 import { cn } from './cn'
 
 interface EmptyStateProps {
@@ -14,7 +15,8 @@ export function EmptyState({ title, description, action, className }: EmptyState
   return (
     <div
       className={cn(
-        'flex flex-col items-center gap-3 rounded-lg border border-border bg-surface-1 px-6 py-10 text-center',
+        cardClass,
+        'flex flex-col items-center gap-3 px-6 py-10 text-center',
         className,
       )}
     >

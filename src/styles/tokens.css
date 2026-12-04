@@ -3,20 +3,21 @@
   color-scheme: dark;
 
   /* Surfaces */
-  --bg: #000000;
-  --surface-1: #0a0a0a;
-  --surface-2: #111111;
-  --surface-3: #1a1a1a;
-  --border: #1f1f1f;
-  --border-strong: #333333;
+  /* Dark canvas, cards one step lighter (not black on black). Cards carry no outline. */
+  --bg: #0b0b0b;
+  --surface-1: #161616;
+  --surface-2: #1f1f1f;
+  --surface-3: #2a2a2a;
+  --border: #2a2a2a;
+  --border-strong: #3d3d3d;
   --overlay: rgb(0 0 0 / 0.55);
 
   /* Text */
   --label: #ffffff;
   --label-secondary: #a3a3a3;
-  --label-tertiary: #8a8a8a;
+  --label-tertiary: #9a9a9a;
   /* Placeholder: at least 4.5:1 on inputs, clearly dimmer than a typed value (F37-T02) */
-  --placeholder: #7d7d7d;
+  --placeholder: #8c8c8c;
 
   /* Accents */
   --accent: #ffffff;
@@ -24,13 +25,21 @@
   --accent-label: #000000;
   /* Strict B/W: green and red appear only for trends, PnL and expenses. */
   --up: #22c55e;
-  --down: #ef4444;
+  --down: #f35555;
   --positive: var(--up);
   --negative: var(--down);
-  --glow-up: 0 0 6px color-mix(in srgb, var(--up) 55%, transparent);
-  --glow-down: 0 0 6px color-mix(in srgb, var(--down) 55%, transparent);
   --warning: #ffd60a;
   --transfer: #a3a3a3;
+
+  /* The one inverted surface per row (stat hero, selected nav pill). White on dark, black on light. */
+  --hero-bg: #ffffff;
+  --hero-label: #000000;
+
+  /* Monochrome chart ink for time series and totals. Category charts use the hue ramp below. */
+  --chart-ink: #f5f5f5;
+  --chart-mute: #6e6e6e;
+  --chart-fill: rgb(255 255 255 / 0.06);
+  --chart-grid: rgb(255 255 255 / 0.08);
 
   /* Chart ramp: twelve hues (the legend index is the second cue), each at least 3:1 against surface-1 (tokens.contrast.test.ts) */
   --chart-1: #60a5fa;
@@ -47,34 +56,39 @@
   --chart-12: #d4a373;
 
   /* Radius */
-  --r-sm: 10px;
-  --r-md: 16px;
-  --r-lg: 22px;
-  --r-xl: 28px;
+  --r-sm: 0.625rem;
+  --r-md: 1rem;
+  --r-lg: 1.5rem;
+  --r-xl: 2rem;
   --r-full: 999px;
 
   /* Spacing, 4px base */
-  --s-1: 4px;
-  --s-2: 8px;
-  --s-3: 12px;
-  --s-4: 16px;
-  --s-5: 20px;
-  --s-6: 24px;
-  --s-8: 32px;
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.25rem;
+  --s-6: 1.5rem;
+  --s-8: 2rem;
 
   /* Elevation */
   --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.45);
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
 
   /* Layout */
-  --page-max-wide: 1680px;
+  --page-max-wide: 1980px;
   --page-max-form: 1120px;
-  --gutter: 16px;
+  --gutter: 1rem;
+  /* Side padding of page content (not the top bar). Change it here: 8px on a phone, 12px from 1024px. */
+  --content-px: 1rem;
   /* One gap between cards everywhere: 16px, 24px from 1024px */
-  --gap: 16px;
-  --gap-lg: 24px;
+  --gap: 1rem;
+  --gap-lg: 1.25rem;
 
   /* Motion */
+  /* One strong ease-out for everything that enters or responds; the drawer curve is for sheets. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --dur-fast: 150ms;
   --dur-base: 220ms;
   --dur-count: 700ms;
@@ -86,38 +100,43 @@
   /* Type */
   /* One face on every OS (F23, D-F30): self-hosted Inter leads, the system font only covers the swap. */
   --font-sans: "Inter var", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --text-xs: 12px;
-  --text-sm: 14px;
-  --text-base: 16px;
-  --text-lg: 20px;
-  --text-xl: 28px;
-  --text-2xl: 34px;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-2xl: 2.125rem;
 
   /* Translucent chrome (tab bar, sheet headers) */
-  --chrome: rgb(10 10 10 / 0.72);
+  --chrome: rgb(22 22 22 / 0.72);
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #ffffff;
-  --surface-1: #fafafa;
-  --surface-2: #f4f4f4;
-  --surface-3: #ececec;
-  --border: #e8e8e8;
-  --border-strong: #cfcfcf;
+  /* Warm grey canvas, white cards with no outline, soft grey for inset fields and pills. */
+  --bg: #ecece8;
+  --surface-1: #ffffff;
+  --surface-2: #f3f3f0;
+  --surface-3: #e5e5e1;
+  --border: #e0e0dc;
+  --border-strong: #c9c9c4;
   --overlay: rgb(0 0 0 / 0.35);
   --label: #000000;
   --label-secondary: #525252;
-  --label-tertiary: #6b6b6b;
-  --placeholder: #6e6e6e;
+  --label-tertiary: #606060;
+  --placeholder: #666666;
   --accent: #000000;
   --accent-label: #ffffff;
-  --up: #15803d;
+  --up: #166534;
   --down: #b91c1c;
-  --glow-up: 0 0 6px color-mix(in srgb, var(--up) 35%, transparent);
-  --glow-down: 0 0 6px color-mix(in srgb, var(--down) 35%, transparent);
-  --warning: #8a6d00;
+  --warning: #7a5f00;
   --transfer: #525252;
+  --hero-bg: #000000;
+  --hero-label: #ffffff;
+  --chart-ink: #111111;
+  --chart-mute: #858580;
+  --chart-fill: rgb(0 0 0 / 0.05);
+  --chart-grid: rgb(0 0 0 / 0.07);
   --chart-1: #2563eb;
   --chart-2: #047857;
   --chart-3: #b45309;
@@ -131,8 +150,8 @@
   --chart-11: #a21caf;
   --chart-12: #7c4a2d;
   --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.12);
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.08);
-  --chrome: rgb(255 255 255 / 0.72);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.04);
+  --chrome: rgb(255 255 255 / 0.78);
 }
 
 /* Map tokens into Tailwind v4 utilities: bg-surface-1, text-label, rounded-md, ... */
@@ -168,6 +187,12 @@
   --color-chart-12: var(--chart-12);
   --color-warning: var(--warning);
   --color-transfer: var(--transfer);
+  --color-hero-bg: var(--hero-bg);
+  --color-hero-label: var(--hero-label);
+  --color-chart-ink: var(--chart-ink);
+  --color-chart-mute: var(--chart-mute);
+  --color-chart-fill: var(--chart-fill);
+  --color-chart-grid: var(--chart-grid);
   --color-chrome: var(--chrome);
 
   --radius-sm: var(--r-sm);

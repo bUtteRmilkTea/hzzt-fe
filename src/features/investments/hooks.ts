@@ -71,7 +71,8 @@ export function useInvestment(spaceId: string, id: string) {
   })
 }
 
-export type InstrumentKind = 'CRYPTO' | 'STOCK' | 'ETF'
+/** `ID` searches Indonesian (IDX) tickers, priced in IDR. */
+export type InstrumentKind = 'CRYPTO' | 'STOCK' | 'ETF' | 'ID'
 
 /** Search the market for an instrument to price automatically. Needs at least two characters. */
 export function useInstrumentSearch(kind: InstrumentKind, q: string) {
@@ -124,6 +125,33 @@ export function useUseLivePrice(id: string) {
           params: { path: { spaceId: space.id, id } },
           // The API accepts null to clear it; the generated type only allows a string.
           body: asBody({ manualCurrentValue: null }),
+        })
+      ).data,
+    meta: { silent: true },
+    onSettled: () => invalidateMoney(queryClient, space.id),
+  })
+}
+
+/** Types the user may price by hand even though the market can price them (Indonesian stocks). */
+export const canSetPriceByHand = (assetType: string | undefined) => assetType === 'ID_STOCK'
+
+/**
+ * Types a price by hand: switches to MANUAL and clears any manual current value, which would
+ * otherwise beat quantity x price. Passing `null` returns to the market price.
+ */
+export function useSetManualPrice(id: string) {
+  const { space } = useSpace()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (manualPrice: string | null) =>
+      (
+        await api.PATCH('/spaces/{spaceId}/investments/{id}', {
+          params: { path: { spaceId: space.id, id } },
+          body: asBody(
+            manualPrice === null
+              ? { priceMode: 'AUTO' }
+              : { priceMode: 'MANUAL', manualPrice, manualCurrentValue: null },
+          ),
         })
       ).data,
     meta: { silent: true },
@@ -240,8 +268,9 @@ export function useSetParticipants(id: string) {
   })
 }
 
-export function useSharedInvitations() {
+export function useSharedInvitations(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: queryKeys.sharedInvitations(),
     queryFn: async () => (await api.GET('/me/shared-investment-invitations')).data ?? [],
   })

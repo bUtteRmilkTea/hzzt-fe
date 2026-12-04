@@ -85,7 +85,7 @@ export function DonutChart({
           <text textAnchor="middle" y={-2} className="fill-label text-2xl font-medium">
             {centreText}
           </text>
-          <text textAnchor="middle" y={16} className="fill-label-secondary text-[11px]">
+          <text textAnchor="middle" y={16} className="fill-label-secondary text-xs">
             {centre.caption}
           </text>
         </g>

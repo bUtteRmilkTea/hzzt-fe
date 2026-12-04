@@ -11,6 +11,7 @@ export const queryKeys = {
   investmentTypes: () => ['investment-types'] as const,
   sharedInvitations: () => ['shared-investment-invitations'] as const,
   sharedWalletInvitations: () => ['shared-wallet-invitations'] as const,
+  sharedAccountInvitations: () => ['shared-investment-account-invitations'] as const,
   instrumentSearch: (kind: string, q: string) => ['instrument-search', kind, q] as const,
   walletCardPresets: () => ['wallet-card-presets'] as const,
   walletCardTemplates: () => ['wallet-card-templates'] as const,
@@ -35,6 +36,10 @@ export const queryKeys = {
     walletsShared: () => ['space', spaceId, 'wallets', 'shared'] as const,
     wallet: (id: string) => ['space', spaceId, 'wallets', id] as const,
     walletParticipants: (id: string) => ['space', spaceId, 'wallets', id, 'participants'] as const,
+    investmentAccounts: () => ['space', spaceId, 'investment-accounts'] as const,
+    investmentAccount: (id: string) => ['space', spaceId, 'investment-accounts', id] as const,
+    investmentAccountParticipants: (id: string) =>
+      ['space', spaceId, 'investment-accounts', id, 'participants'] as const,
     transactions: (filters?: unknown) => ['space', spaceId, 'transactions', filters] as const,
     netWorth: () => ['space', spaceId, 'net-worth'] as const,
     netWorthSummary: () => ['space', spaceId, 'net-worth', 'summary'] as const,
@@ -47,5 +52,6 @@ export const queryKeys = {
     dashboardView: (view: string, params: unknown) =>
       ['space', spaceId, 'dashboard', view, params] as const,
     goals: () => ['space', spaceId, 'goals'] as const,
+    recurringPlans: () => ['space', spaceId, 'recurring-plans'] as const,
   }),
 }

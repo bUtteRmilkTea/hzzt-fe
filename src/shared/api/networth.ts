@@ -106,6 +106,10 @@ export interface NetWorthHistory {
     investments: string
     fixedAssets: string
     assets: string
+    /** The other components of the day, for a per-group change. */
+    cash: string
+    receivables: string
+    liabilities: string
     live: boolean
   }>
 }
@@ -163,6 +167,9 @@ export function useNetWorthHistory(spaceId: string, range: HistoryRange) {
           investments: toMoneyString(p.investments),
           fixedAssets: toMoneyString(p.fixedAssets),
           assets: toMoneyString(p.assets),
+          cash: toMoneyString(p.cash),
+          receivables: toMoneyString(p.receivables),
+          liabilities: toMoneyString(p.liabilities),
           live: Boolean(p.live),
         })),
       }

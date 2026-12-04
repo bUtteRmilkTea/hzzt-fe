@@ -122,6 +122,12 @@ export function makeAuthedHandlers(
       HttpResponse.json({ items: [], totals: {} }),
     ),
     http.get(`${BASE}/spaces/:spaceId/goals`, () => HttpResponse.json({ items: [] })),
+    http.get(`${BASE}/me/shared-wallet-invitations`, () => HttpResponse.json([])),
+    http.get(`${BASE}/me/shared-investment-account-invitations`, () => HttpResponse.json([])),
+    http.get(`${BASE}/me/shared-investment-invitations`, () => HttpResponse.json([])),
+    http.get(`${BASE}/spaces/:spaceId/recurring-plans`, () =>
+      HttpResponse.json({ items: [], dueCount: 0 }),
+    ),
   ]
 }
 

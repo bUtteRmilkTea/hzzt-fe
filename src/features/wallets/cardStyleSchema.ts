@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { DIRECTIONS, type Direction } from '@/shared/ui/cardStyle'
 import { HEX_COLOR } from '@/shared/ui/palette'
 
-const hex = z.string().regex(HEX_COLOR, 'Use a hex colour like #4480EE')
+const hex = z.string().regex(HEX_COLOR, 'Enter a 6-digit colour code, like #4480EE')
 
 /** Mirrors the backend's per-mode card style payloads (a discriminated union on `mode`). */
 export const cardStyleSchema = z.discriminatedUnion('mode', [
