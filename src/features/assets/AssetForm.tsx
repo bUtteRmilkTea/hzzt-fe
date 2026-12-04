@@ -13,6 +13,7 @@ import { isValidDay } from '@/shared/period'
 import { Amount } from '@/shared/ui/Amount'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
+import { cn } from '@/shared/ui/cn'
 import { EmojiPicker } from '@/shared/ui/EmojiPicker'
 import { Field } from '@/shared/ui/Field'
 import { Input } from '@/shared/ui/Input'
@@ -72,7 +73,17 @@ function AssetPreview({ kind, control }: { kind: AssetKind; control: Control<Val
 }
 
 /** Create (`asset` absent) or edit a fixed asset, a receivable or a liability. */
-export function AssetForm({ kind, asset }: { kind: AssetKind; asset?: AssetDTO }) {
+export function AssetForm({
+  kind,
+  asset,
+  inSheet = false,
+}: {
+  kind: AssetKind
+  asset?: AssetDTO
+  /** Inside the narrow modal: one column and no preview (the form is already in view). */
+  inSheet?: boolean
+}) {
+  const span = inSheet ? '' : 'lg:col-span-2'
   const { space } = useSpace()
   const navigate = useNavigate()
   const toast = useToast()
@@ -180,18 +191,21 @@ export function AssetForm({ kind, asset }: { kind: AssetKind; asset?: AssetDTO }
       noValidate
       onSubmit={submit}
       data-testid="asset-form-layout"
-      className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-10"
+      className={cn(
+        'grid items-start gap-8',
+        !inSheet && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-10',
+      )}
     >
-      <div className="grid min-w-0 gap-5 lg:grid-cols-2">
+      <div className={cn('grid min-w-0 gap-5', !inSheet && 'lg:grid-cols-2')}>
         {formError ? (
-          <p role="alert" className="text-sm text-negative lg:col-span-2">
+          <p role="alert" className={cn('text-sm text-negative', span)}>
             {formError}
           </p>
         ) : null}
         <Field label="Name" error={errors.name?.message}>
           <Input maxLength={120} {...register('name')} />
         </Field>
-        <div className="lg:col-span-2">
+        <div className={span}>
           <Controller
             control={control}
             name="icon"
@@ -247,7 +261,7 @@ export function AssetForm({ kind, asset }: { kind: AssetKind; asset?: AssetDTO }
             </Field>
           </>
         ) : null}
-        <div className="lg:col-span-2">
+        <div className={span}>
           <Field label="Note (optional)" error={errors.note?.message}>
             <Input maxLength={1000} {...register('note')} />
           </Field>
@@ -255,10 +269,10 @@ export function AssetForm({ kind, asset }: { kind: AssetKind; asset?: AssetDTO }
       </div>
       <aside
         aria-label="Preview"
-        className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-4"
+        className={cn('flex min-w-0 flex-col gap-6', !inSheet && 'lg:sticky lg:top-4')}
         data-testid="asset-aside"
       >
-        <AssetPreview kind={kind} control={control} />
+        {inSheet ? null : <AssetPreview kind={kind} control={control} />}
         <Button type="submit" block disabled={create.isPending || update.isPending}>
           {create.isPending || update.isPending
             ? 'Saving…'
