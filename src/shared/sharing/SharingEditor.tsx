@@ -186,7 +186,7 @@ export function SharingEditor({
       </Button>
 
       <div
-        className="sticky bottom-24 flex flex-col gap-2 rounded-lg border border-border bg-surface-1 p-4"
+        className="sticky bottom-24 flex flex-col gap-2 rounded-lg bg-surface-1 shadow-card p-4"
         data-testid="share-total"
       >
         <p className="flex justify-between font-semibold">

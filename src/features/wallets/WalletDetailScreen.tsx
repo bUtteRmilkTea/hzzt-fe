@@ -322,7 +322,7 @@ export function WalletDetailScreen() {
             </Card>
             {w.reserved && w.reserved !== '0' ? (
               <div
-                className="flex flex-col gap-1 rounded-lg border border-border bg-surface-1 px-4 py-3 text-sm"
+                className="flex flex-col gap-1 rounded-lg bg-surface-1 shadow-card px-4 py-3 text-sm"
                 data-testid="reserve-lines"
               >
                 <p className="flex justify-between">

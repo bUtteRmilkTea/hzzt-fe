@@ -71,7 +71,7 @@ export function SecurityScreen() {
           </SettingsGroup>
         </SettingsCol>
         <SettingsCol>
-          <p className="rounded-lg border border-border bg-surface-1 p-4 text-sm text-label-secondary">
+          <p className="rounded-lg bg-surface-1 shadow-card p-4 text-sm text-label-secondary">
             App lock guards the screen on this device. It does not encrypt your data, so it is not a
             replacement for a device passcode.
           </p>
