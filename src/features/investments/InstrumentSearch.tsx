@@ -48,7 +48,13 @@ export function InstrumentSearch({ kind, selected, onSelect, error }: Instrument
     <div className="flex flex-col gap-2">
       <Field
         label={
-          kind === 'CRYPTO' ? 'Search coins' : kind === 'ETF' ? 'Search ETFs' : 'Search stocks'
+          kind === 'CRYPTO'
+            ? 'Search coins'
+            : kind === 'ETF'
+              ? 'Search ETFs'
+              : kind === 'ID'
+                ? 'Search IDX tickers (e.g. BBCA)'
+                : 'Search stocks'
         }
         error={error}
       >
@@ -71,7 +77,7 @@ export function InstrumentSearch({ kind, selected, onSelect, error }: Instrument
         <p className="text-sm text-label-secondary">No matches for “{q.trim()}”.</p>
       ) : null}
       {items.length > 0 ? (
-        <ul className="divide-y divide-border overflow-hidden rounded-md border border-border bg-surface-1">
+        <ul className="divide-y divide-border overflow-hidden rounded-md bg-surface-1 shadow-card">
           {items.map((i) => (
             <li key={i.instrumentId}>
               <button
