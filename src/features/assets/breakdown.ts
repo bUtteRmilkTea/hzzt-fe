@@ -2,6 +2,7 @@ import { rowFigures } from '@/features/investments/InvestmentRow'
 import { priceSourceShort } from '@/features/investments/priceSource'
 import type { InvestmentView } from '@/features/investments/types'
 import {
+  type AccountNames,
   groupInvestments,
   parseValuation,
   sums,
@@ -44,8 +45,9 @@ export function investmentGroups(
   items: readonly InvestmentView[],
   label: (assetType: string) => string,
   spaceId: string,
+  accountNames: AccountNames = {},
 ): BreakdownGroup[] {
-  return groupInvestments(items).map((g) => ({
+  return groupInvestments(items, accountNames).map((g) => ({
     key: g.key,
     title: label(g.assetType),
     ...(g.currency ? { total: { value: g.value, currency: g.currency } } : {}),
@@ -83,20 +85,20 @@ const rowOf = (i: InvestmentView, spaceId: string, sub?: string) => {
 }
 
 /**
- * Investments grouped by broker, exchange or platform (D-F18): one group per wrapper across all
- * asset types, biggest first, holdings without a wrapper last under "Other". It uses the same
- * `wrapperOf` rule as the Investments page, so both pages agree on who holds what. (`accountId`
- * is not used yet: there is no account name to show until backend P18 lands.)
+ * Investments grouped by investment account (P18): one group per account across all asset types,
+ * biggest first, holdings without an account last under "Other". It uses the same `wrapperOf`
+ * rule as the Investments page, so both pages agree on who holds what.
  * Each group carries its holdings count and its share of the portfolio, from `allocatePct`.
  */
 export function accountGroups(
   items: readonly InvestmentView[],
   label: (assetType: string) => string,
   spaceId: string,
+  accountNames: AccountNames = {},
 ): BreakdownGroup[] {
   const by = new Map<string, { label: string; items: InvestmentView[] }>()
   for (const i of items) {
-    const w = wrapperOf(i)
+    const w = wrapperOf(i, accountNames)
     const cur = by.get(w.key)
     if (cur) cur.items.push(i)
     else by.set(w.key, { label: w.label, items: [i] })
@@ -141,8 +143,9 @@ export function topAccounts(
   label: (assetType: string) => string,
   spaceId: string,
   top = 3,
+  accountNames: AccountNames = {},
 ): { groups: BreakdownGroup[]; moreAccounts: number; moreHoldings: number } {
-  const all = accountGroups(items, label, spaceId)
+  const all = accountGroups(items, label, spaceId, accountNames)
   const named = all.filter((g) => g.key !== UNASSIGNED_KEY)
   const shown = named.slice(0, top).map((g) => ({
     ...g,

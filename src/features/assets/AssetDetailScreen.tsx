@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { Page } from '@/shared/ui/Page'
 import { PageHeader } from '@/shared/ui/PageHeader'
+import { SheetShell } from '@/shared/ui/SheetShell'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { useToast } from '@/shared/ui/Toast'
 import { AssetForm } from './AssetForm'
@@ -129,7 +130,7 @@ export function AssetDetailScreen() {
             <h2 id="hist" className="text-lg font-medium">
               History
             </h2>
-            <ul className="divide-y divide-border rounded-lg border border-border bg-surface-1">
+            <ul className="divide-y divide-border rounded-lg bg-surface-1 shadow-card">
               {(a.history ?? []).map((h) => (
                 <li
                   key={h.id ?? `${h.changedAt}-${h.newValue}`}
@@ -261,11 +262,19 @@ export function EditAssetScreen() {
   )
 }
 
+/** Add asset opens as the right-side modal drawer (a bottom sheet on a phone), over the Assets page. */
 export function NewAssetScreen({ kind }: { kind: AssetKind }) {
+  const { space } = useSpace()
+  const navigate = useNavigate()
   return (
-    <Page width="wide" gap={8}>
-      <PageHeader title={kindMeta(kind).addLabel} />
-      <AssetForm kind={kind} />
-    </Page>
+    <SheetShell
+      open
+      onOpenChange={(o) =>
+        !o && void navigate({ to: '/s/$spaceId/assets', params: { spaceId: space.id } })
+      }
+      title={kindMeta(kind).addLabel}
+    >
+      <AssetForm kind={kind} inSheet />
+    </SheetShell>
   )
 }
