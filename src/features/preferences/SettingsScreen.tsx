@@ -139,6 +139,17 @@ export function SettingsScreen() {
           node: <SettingsRow label="Goals" to="/s/$spaceId/goals" params={{ spaceId: space.id }} />,
         },
         {
+          id: 'recurring',
+          label: 'Recurring',
+          node: (
+            <SettingsRow
+              label="Recurring"
+              to="/s/$spaceId/recurring"
+              params={{ spaceId: space.id }}
+            />
+          ),
+        },
+        {
           id: 'currency',
           label: 'Currency',
           node: <SettingsRow label="Currency" to="/settings/currency" />,
