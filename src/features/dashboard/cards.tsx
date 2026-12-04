@@ -7,6 +7,7 @@ import { useGoals } from '@/features/goals/hooks'
 import { useNetWorthHistory, useNetWorthSummary } from '@/shared/api/networth'
 import { BarChart, DonutChart, LineChart } from '@/shared/charts'
 import { categoryNameLabel, useLanguage } from '@/shared/i18n'
+import { toDecimal } from '@/shared/money'
 import { useGrow } from '@/shared/motion/useGrow'
 import { type Period, periodToSearch } from '@/shared/period'
 import { Amount } from '@/shared/ui/Amount'
@@ -26,12 +27,14 @@ const Card = ({
   title,
   children,
   action,
+  className,
 }: {
   title: string
   children: React.ReactNode
   action?: React.ReactNode
+  className?: string
 }) => (
-  <section aria-label={title} className={cn(cardClass, 'flex flex-col gap-3 lg:gap-4')}>
+  <section aria-label={title} className={cn(cardClass, 'flex flex-col gap-3 lg:gap-4', className)}>
     <div className="flex items-center justify-between gap-3">
       <h2 className="text-lg font-medium">{title}</h2>
       {action}
@@ -83,7 +86,21 @@ export function OverviewCard({ period }: { period: Period }) {
           value={<Amount animate value={o.expense} currency={o.currency || space.baseCurrency} />}
           note={
             <span data-testid="expense-change">
-              <ChangeText pct={o.change.expensePct} /> vs previous
+              {o.previous ? (
+                toDecimal(o.previous.expense).isZero() ? (
+                  'No spending last period'
+                ) : (
+                  <>
+                    <Amount
+                      value={o.previous.expense}
+                      currency={o.currency || space.baseCurrency}
+                    />{' '}
+                    last period
+                  </>
+                )
+              ) : (
+                'All time'
+              )}
             </span>
           }
         />
@@ -92,7 +109,15 @@ export function OverviewCard({ period }: { period: Period }) {
           value={<Amount animate value={o.income} currency={o.currency || space.baseCurrency} />}
           note={
             <span data-testid="income-change">
-              <ChangeText pct={o.change.incomePct} /> vs previous
+              {toDecimal(o.income).isZero() ? 'No income yet this period' : null}
+              {o.previous && !toDecimal(o.previous.income).isZero() ? (
+                <>
+                  {toDecimal(o.income).isZero() ? ' · ' : null}
+                  <Amount value={o.previous.income} currency={o.currency || space.baseCurrency} />{' '}
+                  last period
+                </>
+              ) : null}
+              {!o.previous ? 'All time' : null}
             </span>
           }
         />
@@ -129,6 +154,9 @@ export function NetWorthCard({ range, onRange }: { range: Range; onRange: (r: Ra
   const history = useNetWorthHistory(space.id, range)
   const change = history.data?.changePct
   const perf = history.data?.performancePct
+  const moneyChange = history.data?.series?.netWorth.change ?? null
+  const firstDate = history.data?.coverage?.firstPointDate ?? history.data?.points[0]?.date
+  const sinceDate = firstDate ? format(parseISO(`${firstDate}T12:00:00`), 'd MMM') : null
   const [help, setHelp] = useState(false)
   return (
     <Card title={space.trackingMode === 'CASH_ONLY' ? 'Cash' : 'Net worth'}>
@@ -142,26 +170,35 @@ export function NetWorthCard({ range, onRange }: { range: Range; onRange: (r: Ra
             className="text-3xl font-medium lg:text-4xl"
             animate
           />
-          {perf !== null && perf !== undefined ? (
+          {moneyChange !== null && sinceDate ? (
             <span className="flex flex-col">
-              <PctFigure testId="nw-performance" pct={perf} />
-              <span className="text-xs text-label-secondary">Return, excl. deposits</span>
+              <span data-testid="nw-change" className="tabular text-base font-medium">
+                <Amount
+                  value={moneyChange}
+                  currency={summary.data.currency || space.baseCurrency}
+                  tone="auto"
+                  signDisplay="always"
+                />{' '}
+                <span className="text-sm font-normal text-label-secondary">since {sinceDate}</span>
+              </span>
+              <span className="text-xs text-label-secondary">Change in value, incl. deposits</span>
+            </span>
+          ) : change !== null && change !== undefined ? (
+            <span className="flex flex-col">
+              <PctFigure testId="nw-change" pct={change} />
+              <span className="text-xs text-label-secondary">Change in value</span>
             </span>
           ) : null}
-          {change !== null && change !== undefined ? (
+          {perf !== null && perf !== undefined ? (
             <span className="flex flex-col">
-              <PctFigure
-                testId="nw-change"
-                pct={change}
-                small={perf !== null && perf !== undefined}
-              />
-              <span className="text-xs text-label-secondary">Change in value</span>
+              <PctFigure testId="nw-performance" pct={perf} small />
+              <span className="text-xs text-label-secondary">Return, excl. deposits</span>
             </span>
           ) : null}
         </div>
       ) : null}
       {perf !== null && perf !== undefined ? (
-        <div className="text-xs text-label-secondary">
+        <div className="text-sm text-label-secondary">
           <button
             type="button"
             aria-expanded={help}
@@ -170,7 +207,13 @@ export function NetWorthCard({ range, onRange }: { range: Range; onRange: (r: Ra
           >
             What is this?
           </button>
-          {help ? <p role="note">Deposits and withdrawals are not counted as return.</p> : null}
+          {help ? (
+            <p role="note">
+              Change in value is how much your net worth moved, including money you added or took
+              out. Return leaves deposits and withdrawals out, so it shows how your money itself
+              performed.
+            </p>
+          ) : null}
         </div>
       ) : null}
       <SegmentedControl
@@ -182,7 +225,7 @@ export function NetWorthCard({ range, onRange }: { range: Range; onRange: (r: Ra
       {history.isPending ? (
         <LineChart
           loading
-          height={isWide ? 240 : 160}
+          height={isWide ? 190 : 160}
           data={[]}
           currency={space.baseCurrency}
           label="Net worth loading"
@@ -194,7 +237,7 @@ export function NetWorthCard({ range, onRange }: { range: Range; onRange: (r: Ra
           data={history.data.points.map((p) => ({ date: p.date, value: p.netWorth, live: p.live }))}
           currency={history.data.currency || space.baseCurrency}
           label={`Net worth over ${range === 'ALL' ? 'all time' : `the last ${range}`}`}
-          height={isWide ? 240 : 160}
+          height={isWide ? 190 : 160}
           draw
         />
       )}
@@ -289,7 +332,9 @@ export function BreakdownCard({ period }: { period: Period }) {
 export function AnalyticsCard({ period }: { period: Period }) {
   const { space } = useSpace()
   const q = useAnalytics(space.id, period)
-  const overview = useOverview(space.id, period)
+  const activeBuckets = (q.data?.buckets ?? []).filter(
+    (b) => !toDecimal(b.income).isZero() || !toDecimal(b.expense).isZero(),
+  )
   return (
     <Card title="Analytics">
       {q.isPending ? (
@@ -305,32 +350,10 @@ export function AnalyticsCard({ period }: { period: Period }) {
             label="Income and expenses over the period"
             draw
           />
-          {overview.isSuccess ? (
-            <dl
-              className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-t border-border pt-3 text-sm"
-              data-testid="comparison"
-            >
-              <dt className="text-label-secondary">Income</dt>
-              <dd>
-                <Amount value={overview.data.income} currency={overview.data.currency} /> (
-                <ChangeText pct={overview.data.change.incomePct} />)
-              </dd>
-              <dt className="text-label-secondary">Expenses</dt>
-              <dd>
-                <Amount value={overview.data.expense} currency={overview.data.currency} /> (
-                <ChangeText pct={overview.data.change.expensePct} />)
-              </dd>
-              <dt className="text-label-secondary">Net</dt>
-              <dd>
-                <Amount
-                  value={overview.data.net}
-                  currency={overview.data.currency}
-                  tone="auto"
-                  signDisplay="always"
-                />{' '}
-                (<ChangeText pct={overview.data.change.netPct} />)
-              </dd>
-            </dl>
+          {activeBuckets.length === 1 && q.data.buckets.length > 1 ? (
+            <p className="text-sm text-label-secondary" data-testid="analytics-note">
+              Activity only started in {activeBuckets[0]?.label}.
+            </p>
           ) : null}
         </>
       )}
@@ -400,7 +423,7 @@ export function CalendarCard({ month, onMonth }: { month: string; onMonth: (m: s
             ))}
             {q.data.days.map((d) => {
               const isToday = d.date === today
-              const hasNet = d.net !== '0'
+              const hasNet = !toDecimal(d.net).isZero()
               return (
                 <li key={d.date}>
                   <button
@@ -410,7 +433,7 @@ export function CalendarCard({ month, onMonth }: { month: string; onMonth: (m: s
                     aria-label={`${format(parseISO(`${d.date}T12:00:00`), 'd MMMM')}, ${d.count} transactions`}
                     aria-current={isToday ? 'date' : undefined}
                     className={cn(
-                      'flex min-h-14 w-full flex-col items-center justify-start gap-0.5 rounded-md py-1 text-xs hover:bg-surface-3',
+                      'flex min-h-12 w-full flex-col items-center justify-start gap-0.5 rounded-md py-1 text-xs hover:bg-surface-3',
                       isToday && 'bg-accent/15 ring-1 ring-accent',
                       selected === d.date && 'bg-surface-3',
                     )}
@@ -425,7 +448,7 @@ export function CalendarCard({ month, onMonth }: { month: string; onMonth: (m: s
                         tone="auto"
                         signDisplay="exceptZero"
                         compact
-                        className="text-[10px] leading-tight"
+                        className="text-xs leading-tight"
                       />
                     ) : null}
                     {d.count > 0 ? (
@@ -533,6 +556,7 @@ export function GoalsCard() {
   return (
     <Card
       title="Goals"
+      className="flex-1"
       action={
         <Button variant="ghost" size="sm" asChild className="-mr-2">
           <Link to="/s/$spaceId/goals" params={{ spaceId: space.id }}>
@@ -566,6 +590,14 @@ export function GoalsCard() {
                     <span className="truncate">
                       {g.icon} {g.name}
                     </span>
+                    {g.currency && g.currency !== space.baseCurrency ? (
+                      <span
+                        title={`In ${g.currency}, not your main currency (${space.baseCurrency})`}
+                        className="shrink-0 rounded-full bg-surface-3 px-2 text-xs text-label-secondary"
+                      >
+                        {g.currency}
+                      </span>
+                    ) : null}
                   </span>
                   <span className="tabular text-sm text-label-secondary">
                     {Math.round(Number(g.progressPct) || 0)}%
