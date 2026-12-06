@@ -286,7 +286,11 @@ export function InvestmentDetailScreen() {
                 </Button>
               ) : null}
               {i.assetType === 'MUTUAL_FUND' ? (
-                <Button variant="secondary" data-testid="record-value" onClick={() => setRecording(true)}>
+                <Button
+                  variant="secondary"
+                  data-testid="record-value"
+                  onClick={() => setRecording(true)}
+                >
                   Record value (PnL or NAV)
                 </Button>
               ) : null}
