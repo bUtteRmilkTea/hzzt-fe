@@ -82,21 +82,23 @@ describe('overview', () => {
     const o = await screen.findByTestId('overview')
     expect(o).toHaveTextContent('IDR 1,250,000')
     expect(o).toHaveTextContent('IDR 5,000,000')
-    expect(screen.getByTestId('expense-change')).toHaveTextContent('-5.50% vs previous')
-    expect(screen.getByTestId('income-change')).toHaveTextContent('+10.00% vs previous')
+    expect(screen.getByTestId('expense-change')).toHaveTextContent('IDR 1,322,751 last period')
+    expect(screen.getByTestId('income-change')).toHaveTextContent('IDR 4,545,454 last period')
   })
 
-  it('a null previous value shows a dash, never 0%', async () => {
+  it('says so when there is no income yet, and when there was no spending last period', async () => {
     install({
       overview: overview({
-        change: { incomePct: undefined, expensePct: undefined, netPct: undefined },
+        income: '0',
+        net: '-1250000',
+        previous: { income: '0', expense: '0', net: '0' },
       }),
     })
     renderApp('/s/s-1')
-    const income = await screen.findByTestId('income-change')
-    expect(income).toHaveTextContent('—')
-    expect(income).not.toHaveTextContent('0%')
-    expect(within(income).getByText('No previous data to compare')).toBeInTheDocument()
+    expect(await screen.findByTestId('income-change')).toHaveTextContent(
+      'No income yet this period',
+    )
+    expect(screen.getByTestId('expense-change')).toHaveTextContent('No spending last period')
   })
 
   it('has an error state with a retry', async () => {
@@ -158,9 +160,7 @@ describe('net worth percentages (F33-T05, D-F44)', () => {
     expect(screen.getByTestId('nw-change')).toHaveTextContent('+20.7%')
     expect(screen.getByText('Change in value')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'What is this?' }))
-    expect(screen.getByRole('note')).toHaveTextContent(
-      'Deposits and withdrawals are not counted as return.',
-    )
+    expect(screen.getByRole('note')).toHaveTextContent('Return leaves deposits and withdrawals out')
   })
 
   it('shows only the value change when the server has no return figure', async () => {
@@ -327,15 +327,12 @@ describe('analytics', () => {
     expect(within(legend).getByText('Expense')).toBeInTheDocument()
   })
 
-  it('shows the comparison lines (server totals and changes) below the chart', async () => {
+  it('does not repeat the overview cards below the chart', async () => {
     install()
     renderApp('/s/s-1')
-    const lines = await screen.findByTestId('comparison')
-    expect(lines).toHaveTextContent('Income')
-    expect(lines).toHaveTextContent('IDR 5,000,000')
-    expect(lines).toHaveTextContent('+10.00%')
-    expect(lines).toHaveTextContent('-5.50%')
-    expect(lines).toHaveTextContent('+IDR 3,750,000') // net
+    await screen.findByTestId('overview')
+    await screen.findByRole('region', { name: 'Analytics' })
+    expect(screen.queryByTestId('comparison')).not.toBeInTheDocument()
   })
 
   it('shows an empty-data state when nothing was spent or earned', async () => {

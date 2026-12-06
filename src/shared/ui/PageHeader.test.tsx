@@ -14,7 +14,7 @@ describe('PageHeader (D-F52)', () => {
     expect(screen.queryByRole('link', { name: 'Back to settings' })).not.toBeInTheDocument()
   })
 
-  it('keeps the back link in a title-less toolbar', async () => {
+  it("keeps a detail screen's title for screen readers only, with the back link in a toolbar", async () => {
     renderApp('/settings/profile')
     const h1 = await screen.findByRole('heading', { level: 1, name: 'Profile' })
     expect(h1).toHaveClass('sr-only')

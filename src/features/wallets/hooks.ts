@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSpace } from '@/app/providers/SpaceProvider'
 import { api } from '@/shared/api/client'
 import { invalidateMoney } from '@/shared/api/invalidate'
 import { STATIC_STALE_TIME } from '@/shared/api/queryClient'
@@ -110,4 +111,82 @@ export function useReorderWallets(spaceId: string) {
 export function useInvalidateMoney(spaceId: string) {
   const queryClient = useQueryClient()
   return () => invalidateMoney(queryClient, spaceId)
+}
+
+// --- sharing (P20) -----------------------------------------------------------------
+
+/** Wallets shared into this space by another space's owner: read-only, with `myBalance`. */
+export function useSharedInWallets(spaceId: string) {
+  return useQuery({
+    queryKey: queryKeys.space(spaceId).walletsShared(),
+    queryFn: async (): Promise<WalletDTO[]> => {
+      const { data } = await api.GET('/spaces/{spaceId}/wallets', {
+        params: { path: { spaceId }, query: { include: 'shared' } },
+      })
+      return (data?.items ?? []).filter((w) => w.ownership === 'SHARED_IN')
+    },
+  })
+}
+
+export function useWalletParticipants(spaceId: string, id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.space(spaceId).walletParticipants(id),
+    enabled,
+    queryFn: async () =>
+      (
+        await api.GET('/spaces/{spaceId}/wallets/{id}/participants', {
+          params: { path: { spaceId, id } },
+        })
+      ).data?.items ?? [],
+  })
+}
+
+const asBody = (v: unknown): never => v as never
+
+export function useSetWalletParticipants(id: string) {
+  const { space } = useSpace()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: { participants: Array<Record<string, unknown>> }) =>
+      (
+        await api.PUT('/spaces/{spaceId}/wallets/{id}/participants', {
+          params: { path: { spaceId: space.id, id } },
+          body: asBody(body),
+        })
+      ).data,
+    meta: { silent: true },
+    onSuccess: async () => {
+      const keys = queryKeys.space(space.id)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.wallets(), exact: true }),
+        queryClient.invalidateQueries({ queryKey: keys.wallet(id), exact: true }),
+        queryClient.invalidateQueries({ queryKey: keys.walletParticipants(id), exact: true }),
+      ])
+    },
+  })
+}
+
+export function useSharedWalletInvitations() {
+  return useQuery({
+    queryKey: queryKeys.sharedWalletInvitations(),
+    queryFn: async () => (await api.GET('/me/shared-wallet-invitations')).data ?? [],
+  })
+}
+
+export function useAnswerWalletInvitation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { participantId: string; accept: { spaceId: string } | null }) =>
+      v.accept
+        ? api.POST('/me/shared-wallet-invitations/{participantId}/accept', {
+            params: { path: { participantId: v.participantId } },
+            body: v.accept,
+          })
+        : api.POST('/me/shared-wallet-invitations/{participantId}/decline', {
+            params: { path: { participantId: v.participantId } },
+          }),
+    meta: { silent: true },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.sharedWalletInvitations() }),
+  })
 }

@@ -13,11 +13,21 @@ import { PageHeader } from '@/shared/ui/PageHeader'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { useToast } from '@/shared/ui/Toast'
 import { WarningsStrip } from '@/shared/ui/WarningsStrip'
-import { useDeleteInvestment, useInvestment, useRefreshPrice, useUseLivePrice } from './hooks'
+import {
+  canSetPriceByHand,
+  useDeleteInvestment,
+  useInvestment,
+  useRefreshPrice,
+  useSetManualPrice,
+  useUseLivePrice,
+} from './hooks'
 import { rowFigures, ShareBadge } from './InvestmentRow'
+import { ManualPriceSheet } from './ManualPriceSheet'
 import { overridesMarket, PriceSourceBadge } from './priceSource'
 import { TradeHistory } from './TradeHistory'
 import { TradeSheet } from './TradeSheet'
+import { ValuationHistory } from './ValuationHistory'
+import { ValuationSheet } from './ValuationSheet'
 import { bpsToPct, isSharedIn, parseValuation } from './valuation'
 
 const REFRESH_COOLDOWN_S = 60
@@ -45,6 +55,9 @@ export function InvestmentDetailScreen() {
   const refresh = useRefreshPrice(id)
   const remove = useDeleteInvestment(id)
   const useLive = useUseLivePrice(id)
+  const setPrice = useSetManualPrice(id)
+  const [pricing, setPricing] = useState(false)
+  const [recording, setRecording] = useState(false)
   const [trade, setTrade] = useState<'BUY' | 'SELL' | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [cooldown, setCooldown] = useState(0)
@@ -234,6 +247,9 @@ export function InvestmentDetailScreen() {
               </Line>
             ) : null}
           </Card>
+          {i.assetType === 'MUTUAL_FUND' && !sharedIn ? (
+            <ValuationHistory investmentId={id} quote={quote} />
+          ) : null}
           <TradeHistory
             investmentId={id}
             quote={quote}
@@ -269,6 +285,33 @@ export function InvestmentDetailScreen() {
                       : 'Refresh price'}
                 </Button>
               ) : null}
+              {i.assetType === 'MUTUAL_FUND' ? (
+                <Button variant="secondary" data-testid="record-value" onClick={() => setRecording(true)}>
+                  Record value (PnL or NAV)
+                </Button>
+              ) : null}
+              {canSetPriceByHand(i.assetType) ? (
+                <div className="flex gap-3" data-testid="manual-price-actions">
+                  <Button variant="secondary" className="flex-1" onClick={() => setPricing(true)}>
+                    {i.priceMode === 'MANUAL' ? 'Update price' : 'Set price manually'}
+                  </Button>
+                  {i.priceMode === 'MANUAL' ? (
+                    <Button
+                      variant="ghost"
+                      className="flex-1"
+                      disabled={setPrice.isPending}
+                      onClick={() =>
+                        setPrice.mutate(null, {
+                          onSuccess: () => toast.show('Following the market price', 'success'),
+                          onError: (e) => toast.show(errorMessage(e), 'error'),
+                        })
+                      }
+                    >
+                      Use market price
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
               <div className="flex gap-3" data-testid="more-actions">
                 <Button variant="ghost" className="flex-1" asChild>
                   <Link to="/s/$spaceId/investments/$id/sharing" params={{ spaceId: space.id, id }}>
@@ -287,6 +330,26 @@ export function InvestmentDetailScreen() {
           )}
         </div>
       </div>
+
+      {pricing ? (
+        <ManualPriceSheet
+          id={id}
+          name={i.name ?? 'this holding'}
+          currency={quote}
+          current={v?.price ?? ''}
+          onClose={() => setPricing(false)}
+        />
+      ) : null}
+
+      {recording ? (
+        <ValuationSheet
+          id={id}
+          name={i.name ?? 'this fund'}
+          currency={quote}
+          costBasis={v?.costBasis ?? ''}
+          onClose={() => setRecording(false)}
+        />
+      ) : null}
 
       {trade ? (
         <TradeSheet

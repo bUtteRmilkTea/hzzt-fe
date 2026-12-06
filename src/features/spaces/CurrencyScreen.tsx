@@ -60,7 +60,7 @@ export function CurrencyScreen() {
                 action={<Button onClick={() => void currencies.refetch()}>Try again</Button>}
               />
             ) : (
-              <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-1">
+              <ul className="divide-y divide-border overflow-hidden rounded-lg bg-surface-1 shadow-card">
                 {currencies.data.map((c) => (
                   <li key={c.code} className="flex items-center justify-between gap-3 px-4 py-3">
                     <span>

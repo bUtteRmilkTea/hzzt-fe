@@ -83,6 +83,6 @@ describe('SheetShell breakpoints (S2)', () => {
     setMedia({ desktop: true, wide: true })
     render(<Harness />)
     await user.click(screen.getByText('open'))
-    expect((await screen.findByRole('dialog')).className).toContain('right-0')
+    expect((await screen.findByRole('dialog')).className).toContain('right-5')
   })
 })

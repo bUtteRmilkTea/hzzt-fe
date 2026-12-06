@@ -868,15 +868,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Search US stocks and ETFs by ticker or name
-         * @description Checks the local instrument list first and asks Massive too when there are fewer than 5 local hits (throttled; results are cached as instruments). If the provider is throttled or unavailable the local hits are returned. Send the chosen `instrumentId` when creating an AUTO US_STOCK (kind=STOCK) or GLOBAL_ETF (kind=ETF) investment. Limited to 20 requests per minute per user.
+         * Search US stocks, ETFs and Indonesian stocks by ticker or name
+         * @description Checks the local instrument list first and asks Massive too when there are fewer than 5 local hits (throttled; results are cached as instruments). If the provider is throttled or unavailable the local hits are returned. Send the chosen `instrumentId` when creating an AUTO US_STOCK (kind=STOCK) or GLOBAL_ETF (kind=ETF) investment. Use kind=ID for Indonesian (IDX) tickers (ID_STOCK, priced in IDR): the query is looked up as an exact ticker such as BBCA. Limited to 20 requests per minute per user.
          */
         get: {
             parameters: {
                 query: {
                     /** @description Search text */
                     q: string;
-                    /** @description STOCK (default) or ETF */
+                    /** @description STOCK (default), ETF or ID (Indonesian stocks) */
                     kind?: string;
                     /** @description Max results (default 20, max 50) */
                     limit?: number;
@@ -1373,6 +1373,232 @@ export interface paths {
         };
         trace?: never;
     };
+    "/me/shared-investment-account-invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My pending shared-account invitations
+         * @description Invitations addressed to my account or to my account's email (case-insensitive), including ones sent before I registered.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["investmentaccounts.InvitationDTO"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/shared-investment-account-invitations/{participantId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept a shared-account invitation
+         * @description The account is attached to the given space (you must be a member of it, and it must not be the owner's space); every holding currently grouped under it (and any added later) counts your share.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Invitation (participant) ID */
+                    participantId: string;
+                };
+                cookie?: never;
+            };
+            /** @description Space to attach it to */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["investmentaccounts.acceptRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["investmentaccounts.AcceptResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description SHARE_INVITATION_ANSWERED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/shared-investment-account-invitations/{participantId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a shared-account invitation (the share stays allocated until the owner changes it) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Invitation (participant) ID */
+                    participantId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description SHARE_INVITATION_ANSWERED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/shared-investment-accounts/{participantId}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave a shared account
+         * @description My share stays allocated but becomes a name-only participant; the owner finds the change in the audit trail.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description My participant ID */
+                    participantId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description SHARE_OWNER_CANNOT_LEAVE */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/shared-investment-invitations": {
         parameters: {
             query?: never;
@@ -1552,6 +1778,232 @@ export interface paths {
         put?: never;
         /**
          * Leave a shared investment
+         * @description My share stays allocated but becomes a name-only participant; the owner finds the change in the audit trail.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description My participant ID */
+                    participantId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description SHARE_OWNER_CANNOT_LEAVE */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/shared-wallet-invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My pending shared-wallet invitations
+         * @description Invitations addressed to my account or to my account's email (case-insensitive), including ones sent before I registered. Shows the wallet and my share, never the owner's space.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["wallets.InvitationDTO"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/shared-wallet-invitations/{participantId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept a shared-wallet invitation
+         * @description The wallet is attached to the given space (you must be a member of it, and it must not be the owner's space); that space then counts my share and lists it with `include=shared`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Invitation (participant) ID */
+                    participantId: string;
+                };
+                cookie?: never;
+            };
+            /** @description Space to attach it to */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["wallets.acceptRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["wallets.AcceptResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description SHARE_INVITATION_ANSWERED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/shared-wallet-invitations/{participantId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a shared-wallet invitation (the share stays allocated until the owner changes it) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Invitation (participant) ID */
+                    participantId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description SHARE_INVITATION_ANSWERED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/shared-wallets/{participantId}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave a shared wallet
          * @description My share stays allocated but becomes a name-only participant; the owner finds the change in the audit trail.
          */
         post: {
@@ -3013,6 +3465,518 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/spaces/{spaceId}/investment-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List investment accounts with their combined valuation */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["investmentaccounts.ListResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Create an investment account
+         * @description kind is SECURITIES (holds ID_STOCK/US_STOCK), EXCHANGE (CRYPTO) or FUNDS (MUTUAL_FUND/GLOBAL_ETF). Names are unique per space (case-insensitive, 409 ACCOUNT_NAME_TAKEN).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                };
+                cookie?: never;
+            };
+            /** @description Account */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["investmentaccounts.createRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["investmentaccounts.AccountDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description ACCOUNT_NAME_TAKEN */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spaces/{spaceId}/investment-accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get an investment account with its combined valuation */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Account ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["investmentaccounts.AccountDTO"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Delete an account
+         * @description Only when it holds no investments (409 ACCOUNT_NOT_EMPTY — archive it instead, with PATCH {archived:true}).
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Account ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description OWNER_ONLY */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description ACCOUNT_NOT_EMPTY */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Rename, archive or unarchive an account
+         * @description `archived: true` hides it from the active list without requiring it to be empty; `archived: false` brings it back.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Account ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Fields to change */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["investmentaccounts.updateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["investmentaccounts.AccountDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description OWNER_ONLY */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description ACCOUNT_NAME_TAKEN */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/spaces/{spaceId}/investment-accounts/{id}/participants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List who an account is shared with (owner only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Account ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["investmentaccounts.ParticipantsResponse"];
+                    };
+                };
+                /** @description OWNER_ONLY */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        /**
+         * Share an account: replace the participant list (owner only)
+         * @description Full replacement. Include yourself (`isOwner: true`, or your own email) with a share above 0. Shares are percentages with up to 2 decimals and the shares of all participants must add up to exactly 100.00 (422 SHARE_TOTAL_INVALID); at most 10 people (422 PARTICIPANT_LIMIT). A participant with an `email` becomes INVITED, one with only a `displayName` is ACTIVE right away. Every holding currently grouped under the account (and any added later) inherits these shares. Only the owner may edit the participant list (403 OWNER_ONLY for other members of the space).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Account ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Participants */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["investmentaccounts.SetParticipantsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["investmentaccounts.SetParticipantsResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description OWNER_ONLY */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description SHARE_TOTAL_INVALID / PARTICIPANT_LIMIT */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Stop sharing: 100% returns to the owner and everyone else is removed (owner only)
+         * @description Answers 204. With `?return=account` it answers 200 with the account as it is now, so the client can update in place.
+         */
+        delete: {
+            parameters: {
+                query?: {
+                    /** @description account: answer 200 with the account instead of 204 */
+                    return?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Account ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["investmentaccounts.AccountDTO"];
+                    };
+                };
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description OWNER_ONLY */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spaces/{spaceId}/investment-accounts/{id}/share-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit trail of an account's sharing arrangement, newest first (owner only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Account ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["investmentaccounts.ShareChangeDTO"][];
+                    };
+                };
+                /** @description OWNER_ONLY */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/spaces/{spaceId}/investments": {
         parameters: {
             query?: never;
@@ -3763,8 +4727,8 @@ export interface paths {
         };
         put?: never;
         /**
-         * Record the NAV of a mutual fund on a date
-         * @description Mutual funds only (422 VALUATIONS_NOT_SUPPORTED otherwise) and the owner only (403 OWNER_ONLY). One valuation per `asOf` date: sending the same date again replaces it (200, the old value is logged), so a typo is fixed by sending it again. The newest valuation is copied into the investment (`manualPrice` = nav, `details.navDate` = asOf) so every total keeps working; an older date only adds history. `manualCurrentValue` is never touched (if one is set it still wins). The quantity and cost basis of the position are snapshotted when it is typed, so a later BUY or SELL does not rewrite an earlier month. There is no reminder or job: the age of the NAV is `valuation.navAgeDays` on the investment.
+         * Record the NAV, or the total PnL, of a mutual fund on a date
+         * @description Send exactly one of `nav` (price per unit) or `pnl` (the total profit or loss of the position on that date, negative for a loss). With `pnl` the server computes `value` = costBasis + pnl and `nav` = value / quantity (8 places), stores both and remembers what was typed (`entryMode` PNL, `pnlInput`); it needs units (422 PNL_NEEDS_POSITION) and a loss no larger than the cost (422 PNL_EXCEEDS_COST). Mutual funds only (422 VALUATIONS_NOT_SUPPORTED otherwise) and the owner only (403 OWNER_ONLY). One valuation per `asOf` date: sending the same date again replaces it (200, the old value is logged), so a typo is fixed by sending it again. The newest valuation is copied into the investment (`manualPrice` = nav, `details.navDate` = asOf) so every total keeps working; an older date only adds history. `manualCurrentValue` is never touched (if one is set it still wins). The quantity and cost basis of the position are snapshotted when it is typed, so a later BUY or SELL does not rewrite an earlier month. There is no reminder or job: the age of the NAV is `valuation.navAgeDays` on the investment.
          */
         post: {
             parameters: {
@@ -4039,7 +5003,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/spaces/{spaceId}/investments/wrappers/{assetType}/{wrapperKey}": {
+    "/spaces/{spaceId}/investments/wrappers/{assetType}/{accountId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4053,8 +5017,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Set or clear the percentage of one wrapper
-         * @description Edits one wrapper at a time. `wrapperKey` is the wrapper lower-cased and URL-encoded (any casing and extra whitespace is accepted; `_unassigned` is rejected). The percentages set in an asset type may add up to at most 100.00; the rest stays unallocated (422 ALLOCATION_EXCEEDS_100, with `details.assigned` by the other wrappers and `details.available`). `targetPct: null` clears the percentage. The wrapper must hold a live investment or already have a percentage (404 WRAPPER_NOT_FOUND). Any member of the space may edit; every write records who did it. The response carries the asset type's new assigned and unallocated percentage.
+         * Set or clear the percentage of one account
+         * @description Edits one account's target at a time. The percentages set in an asset type may add up to at most 100.00; the rest stays unallocated (422 ALLOCATION_EXCEEDS_100, with `details.assigned` by the other accounts and `details.available`). `targetPct: null` clears the percentage. The account must exist in this space and its kind must match the asset type (404 ACCOUNT_NOT_FOUND / 422 ACCOUNT_KIND_MISMATCH). Any member of the space may edit; every write records who did it. The response carries the asset type's new assigned and unallocated percentage.
          */
         patch: {
             parameters: {
@@ -4065,8 +5029,8 @@ export interface paths {
                     spaceId: string;
                     /** @description CRYPTO, ID_STOCK, US_STOCK, MUTUAL_FUND or GLOBAL_ETF */
                     assetType: string;
-                    /** @description Wrapper, lower-cased and URL-encoded */
-                    wrapperKey: string;
+                    /** @description Investment account ID */
+                    accountId: string;
                 };
                 cookie?: never;
             };
@@ -4095,7 +5059,7 @@ export interface paths {
                         "application/json": components["schemas"]["httpx.ErrorEnvelope"];
                     };
                 };
-                /** @description space or WRAPPER_NOT_FOUND */
+                /** @description space or ACCOUNT_NOT_FOUND */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -4104,7 +5068,7 @@ export interface paths {
                         "application/json": components["schemas"]["httpx.ErrorEnvelope"];
                     };
                 };
-                /** @description ALLOCATION_EXCEEDS_100 */
+                /** @description ALLOCATION_EXCEEDS_100 / ACCOUNT_KIND_MISMATCH */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -4650,6 +5614,192 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/spaces/{spaceId}/manual-assets/{id}/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Purchases and sales of a fixed asset
+         * @description Newest first. Fixed assets only (422 ASSET_TRANSACTION_NOT_SUPPORTED). `canDelete` marks the one transaction that can be deleted now.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Asset ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["manualassets.TransactionListResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description ASSET_TRANSACTION_NOT_SUPPORTED */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Record a purchase or a sale of a fixed asset (no wallet moves)
+         * @description BUY: `amount` is what was paid; the asset's cost basis and `currentValue` both go up by it. SELL: `amount` is what was received and `valueSold` the part of the current value that leaves (the whole value for a full sale, at most `currentValue`); the cost basis goes down in proportion, and `realizedGain` = amount − the cost that left. Both are written to the value history as a TRANSACTION entry. Purchases and sales count as money put in or taken out (not market change) in the net-worth history. Fixed assets only; `occurredOn` must not be in the future.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Asset ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Purchase or sale */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["manualassets.txRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["manualassets.TransactionResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description ASSET_TRANSACTION_NOT_SUPPORTED, SELL_EXCEEDS_VALUE */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spaces/{spaceId}/manual-assets/{id}/transactions/{txId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Undo a purchase or sale of a fixed asset
+         * @description Value and cost basis go back as they were and the value-history entry is removed. Only the transaction behind the newest value change can be deleted (409 VALUE_CHANGED_SINCE otherwise); see `canDelete`. Answers the asset.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Asset ID */
+                    id: string;
+                    /** @description Transaction ID */
+                    txId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["manualassets.AssetDTO"];
+                    };
+                };
+                /** @description MANUAL_ASSET_NOT_FOUND, ASSET_TRANSACTION_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description VALUE_CHANGED_SINCE */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/spaces/{spaceId}/manual-assets/{id}/value-changes/{changeId}": {
         parameters: {
             query?: never;
@@ -4900,6 +6050,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/spaces/{spaceId}/net-worth/recap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monthly net-worth recap
+         * @description One row per calendar month (UTC), newest first: the month's last stored snapshot in the space's current base currency (snapshots in another currency are skipped), and for the current month the live value (`live: true`). Each row has the net worth, the change from the previous listed month (`changeAmount`, `changePct`, null for the oldest month) and the components `cash`, `investments`, `fixedAssets`, `receivables`, `liabilities`, `assets`. Months without any snapshot are not listed; history only starts at the first daily snapshot of the space.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description How many months, 1 to 60 (default 12) */
+                    months?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["networth.RecapDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/spaces/{spaceId}/net-worth/summary": {
         parameters: {
             query?: never;
@@ -4945,6 +6158,398 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spaces/{spaceId}/recurring-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List recurring salary and expense plans
+         * @description Plans waiting for a confirmation come first (by date), ended ones last. `dueCount` is the number of active plans due today in the user's time zone.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["recurring.ListResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Create a recurring plan
+         * @description An INCOME plan (salary) is received into the chosen wallet, an EXPENSE plan is paid from it. Nothing is posted automatically: when a plan is due the user confirms it. `categoryId` must be a category of the same type.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                };
+                cookie?: never;
+            };
+            /** @description Plan */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["recurring.createRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["recurring.PlanDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description WALLET_NOT_FOUND, CATEGORY_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description CATEGORY_TYPE_MISMATCH */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spaces/{spaceId}/recurring-plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a recurring plan */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Plan ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["recurring.PlanDTO"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Delete a recurring plan
+         * @description Transactions the plan already posted stay.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Plan ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Update a recurring plan
+         * @description Send only the fields to change; `categoryId`, `note` and `endDate` accept null to clear. Changing the schedule, or resuming a paused plan (`isActive: true`), restarts counting from today, so the occurrences missed while paused are not owed.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Plan ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Fields to change */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["recurring.updateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["recurring.PlanDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/spaces/{spaceId}/recurring-plans/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a due occurrence
+         * @description Records the occurrence as a real INCOME or EXPENSE transaction on the plan's wallet (dated on its due day) and moves the plan to its next date. Send `{}` to use the plan's amount, or `{"amount": "..."}` to override it for this occurrence only. Refused when the plan is paused (RECURRING_PLAN_PAUSED), has ended (RECURRING_PLAN_ENDED) or is not due yet (RECURRING_NOT_DUE).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Plan ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Optional amount override */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["recurring.confirmRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["recurring.ConfirmResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description RECURRING_PLAN_NOT_FOUND, WALLET_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spaces/{spaceId}/recurring-plans/{id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skip the next occurrence
+         * @description Moves an active plan past its next occurrence without recording anything (a month without rent, a missed salary).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Plan ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["recurring.PlanDTO"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description RECURRING_PLAN_PAUSED, RECURRING_PLAN_ENDED */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -5548,11 +7153,14 @@ export interface paths {
         };
         /**
          * List wallets with the converted total
-         * @description Favorites first, then sortOrder. `total` is converted to the space base currency; wallets without a usable FX rate are left out and reported in `total.warnings`. Each item also carries `baseBalance` and `pctOfTotal` (percent of the total, 2 decimals, adding up to exactly 100.00; null without an FX rate) for pie charts.
+         * @description Favorites first, then sortOrder. `total` is converted to the space base currency; wallets without a usable FX rate are left out and reported in `total.warnings`. Each item also carries `baseBalance` and `pctOfTotal` (percent of the total, 2 decimals, adding up to exactly 100.00; null without an FX rate) for pie charts. With `?include=shared`, also lists wallets shared into this space by another space's owner: these come back `ownership: SHARED_IN`, read-only, with `myShareBps` and `myBalance` (my share of the wallet's balance); they are not part of `total`.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description shared: also include wallets shared into this space */
+                    include?: string;
+                };
                 header?: never;
                 path: {
                     /** @description Space ID */
@@ -5987,6 +7595,249 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/spaces/{spaceId}/wallets/{id}/participants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List who a wallet is shared with (owner, or a member with emails masked) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Wallet ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["wallets.ParticipantsResponse"];
+                    };
+                };
+                /** @description OWNER_ONLY */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        /**
+         * Share a wallet: replace the participant list (owner only)
+         * @description Full replacement. Include yourself (`isOwner: true`, or your own email) with a share above 0. Shares are percentages with up to 2 decimals and the shares of all participants must add up to exactly 100.00 (422 SHARE_TOTAL_INVALID); at most 10 people (422 PARTICIPANT_LIMIT). A participant with an `email` becomes INVITED, one with only a `displayName` is ACTIVE right away (someone without an account). The response is identical whether or not an email belongs to an account. Entries left out of the list are removed. This only changes how the wallet is counted; who may spend from it is unaffected. Only the owner may edit the participant list (403 OWNER_ONLY for other members of the space).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Wallet ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Participants */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["wallets.SetParticipantsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["wallets.SetParticipantsResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description OWNER_ONLY */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description SHARE_TOTAL_INVALID / PARTICIPANT_LIMIT */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Stop sharing: 100% returns to the owner and everyone else is removed (owner only)
+         * @description Answers 204. With `?return=wallet` it answers 200 with the wallet as it is now, so the client can update in place.
+         */
+        delete: {
+            parameters: {
+                query?: {
+                    /** @description wallet: answer 200 with the wallet instead of 204 */
+                    return?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Wallet ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["wallets.WalletDTO"];
+                    };
+                };
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description OWNER_ONLY */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spaces/{spaceId}/wallets/{id}/share-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit trail of a wallet's sharing arrangement, newest first (owner only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Wallet ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["wallets.ShareChangeDTO"][];
+                    };
+                };
+                /** @description OWNER_ONLY */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/spaces/{spaceId}/wallets/{id}/top-up": {
@@ -6501,6 +8352,104 @@ export interface components {
             error?: components["schemas"]["httpx.ErrorBody"];
             requestId?: string;
         };
+        "investmentaccounts.AcceptResponse": {
+            accountId?: string;
+            spaceId?: string;
+        };
+        "investmentaccounts.AccountDTO": {
+            archivedAt?: string;
+            cost?: string;
+            createdAt?: string;
+            /** @example USD */
+            currency?: string;
+            holdings?: number;
+            id?: string;
+            isShared?: boolean;
+            /** @enum {string} */
+            kind?: "SECURITIES" | "EXCHANGE" | "FUNDS";
+            /** @example 10000 */
+            myShareBps?: number;
+            name?: string;
+            /**
+             * @description Ownership is OWNER for this space's own accounts and SHARED_IN for ones shared in.
+             * @enum {string}
+             */
+            ownership?: "OWNER" | "SHARED_IN";
+            unrealizedPl?: string;
+            /**
+             * @description Value, Cost and UnrealizedPL are the viewer's share (the whole account unless it is shared),
+             *     in the space's base currency.
+             */
+            value?: string;
+        };
+        "investmentaccounts.InvitationDTO": {
+            account?: {
+                /** @enum {string} */
+                kind?: "SECURITIES" | "EXCHANGE" | "FUNDS";
+                name?: string;
+            };
+            invitedAt?: string;
+            ownerName?: string;
+            participantId?: string;
+            shareBps?: number;
+            /** @example 30.00 */
+            sharePct?: string;
+        };
+        "investmentaccounts.ListResponse": {
+            items?: components["schemas"]["investmentaccounts.AccountDTO"][];
+        };
+        "investmentaccounts.ParticipantDTO": {
+            displayName?: string;
+            email?: string;
+            id?: string;
+            invitedAt?: string;
+            isMe?: boolean;
+            /** @enum {string} */
+            role?: "OWNER" | "PARTICIPANT";
+            /** @example 3000 */
+            shareBps?: number;
+            /** @example 30.00 */
+            sharePct?: string;
+            /** @enum {string} */
+            status?: "ACTIVE" | "INVITED" | "DECLINED" | "REMOVED";
+        };
+        "investmentaccounts.ParticipantsResponse": {
+            items?: components["schemas"]["investmentaccounts.ParticipantDTO"][];
+        };
+        "investmentaccounts.SetParticipantsRequest": {
+            participants: components["schemas"]["investmentaccounts.participantRequest"][];
+        };
+        "investmentaccounts.SetParticipantsResponse": {
+            account?: components["schemas"]["investmentaccounts.AccountDTO"];
+            items?: components["schemas"]["investmentaccounts.ParticipantDTO"][];
+        };
+        "investmentaccounts.ShareChangeDTO": {
+            after?: Record<string, never>;
+            before?: Record<string, never>;
+            changedById?: string;
+            createdAt?: string;
+            id?: string;
+        };
+        "investmentaccounts.acceptRequest": {
+            spaceId: string;
+        };
+        "investmentaccounts.createRequest": {
+            /** @enum {string} */
+            kind: "SECURITIES" | "EXCHANGE" | "FUNDS";
+            name: string;
+        };
+        "investmentaccounts.participantRequest": {
+            displayName: string;
+            email?: string;
+            isOwner?: boolean;
+            participantId?: string;
+            /** @example 30.00 */
+            sharePct: string;
+        };
+        "investmentaccounts.updateRequest": {
+            archived?: boolean;
+            name?: string;
+        };
         "investments.AcceptResponse": {
             investmentId?: string;
             spaceId?: string;
@@ -6571,6 +8520,11 @@ export interface components {
             unallocatedPct?: string;
         };
         "investments.CreateRequestDoc": {
+            /**
+             * @description AccountID groups the investment under a securities/exchange/funds account (see
+             *     POST/GET /spaces/{spaceId}/investment-accounts); kind must match the asset type.
+             */
+            accountId?: string;
             /** @enum {string} */
             assetType?: "CRYPTO" | "ID_STOCK" | "US_STOCK" | "MUTUAL_FUND" | "GLOBAL_ETF";
             /** @example 9200 */
@@ -6594,11 +8548,6 @@ export interface components {
             quantity?: string;
             quoteCurrency?: string;
             symbol?: string;
-            /**
-             * @description Wrapper is the exchange, broker or platform holding the position (1 to 60 characters). This is the only field for it. An old client may still send details.exchangeOrWallet, details.broker or details.platform: they are accepted for one release and mapped into the wrapper when it is omitted, but never stored or returned.
-             * @example Binance
-             */
-            wrapper?: string;
         };
         "investments.FieldMeta": {
             /** @enum {string} */
@@ -6623,6 +8572,8 @@ export interface components {
             warnings?: components["schemas"]["currency.Warning"][];
         };
         "investments.InvestmentDTO": {
+            /** @description AccountID groups the investment under a securities/exchange/funds account; null when ungrouped. */
+            accountId?: string;
             /** @enum {string} */
             assetType?: "CRYPTO" | "ID_STOCK" | "US_STOCK" | "MUTUAL_FUND" | "GLOBAL_ETF";
             avgBuyPrice?: string;
@@ -6674,11 +8625,6 @@ export interface components {
             updatedAt?: string;
             /** @description Valuation is the viewer's part: the whole investment unless it is shared. */
             valuation?: components["schemas"]["investments.Valuation"];
-            /**
-             * @description Wrapper is the exchange, broker or platform the position is held on; null when unknown.
-             * @example Binance
-             */
-            wrapper?: string;
         };
         "investments.InvitationDTO": {
             investment?: {
@@ -6723,6 +8669,12 @@ export interface components {
             items?: components["schemas"]["investments.ParticipantDTO"][];
         };
         "investments.PatchInput": {
+            /**
+             * @description AccountID moves the investment into (or out of, with null) a securities/exchange/funds
+             *     account; kind must match the asset type. 409 INVESTMENT_HAS_PARTICIPANTS if the investment
+             *     is itself shared and the target account is shared.
+             */
+            accountId?: string;
             assetType?: string;
             avgBuyPrice?: string;
             details?: Record<string, never>;
@@ -6740,8 +8692,6 @@ export interface components {
             quantity?: string;
             quoteCurrency?: string;
             symbol?: string;
-            /** @description Wrapper sets the exchange, broker or platform holding the position; null clears it. */
-            wrapper?: string;
         };
         "investments.PositionDTO": {
             /** @example 65000 */
@@ -6777,6 +8727,8 @@ export interface components {
             targetPct?: string;
         };
         "investments.SetTargetResponse": {
+            /** @description AccountID is null for the unassigned group. */
+            accountId?: string;
             /**
              * @description ActualPct is the wrapper's share of its asset type's value; null when the asset type is worth 0.
              * @example 33.33
@@ -6800,7 +8752,7 @@ export interface components {
              */
             targetPct?: string;
             /**
-             * @description Wrapper is the display name; null for the unassigned group.
+             * @description Wrapper is the account's display name; null for the unassigned group.
              * @example Binance
              */
             wrapper?: string;
@@ -6944,6 +8896,11 @@ export interface components {
             changeFromPrevious?: components["schemas"]["investments.ValuationChangeDTO"];
             costBasis?: string;
             createdAt?: string;
+            /**
+             * @description EntryMode is what the user typed: NAV, or PNL (then pnlInput holds the typed total PnL and nav is derived).
+             * @enum {string}
+             */
+            entryMode?: "NAV" | "PNL";
             id?: string;
             /** @description IsLatest is true for the newest valuation, the one the investment uses as its current NAV. */
             isLatest?: boolean;
@@ -6952,6 +8909,7 @@ export interface components {
             note?: string;
             /** @description PnL is value − costBasis and PnLPct is PnL / costBasis × 100 (null when the cost is 0): profit since cost, not a yearly rate. */
             pnl?: string;
+            pnlInput?: string;
             pnlPct?: string;
             /** @description Quantity and CostBasis are the position when the valuation was typed. */
             quantity?: string;
@@ -6977,13 +8935,21 @@ export interface components {
              */
             asOf: string;
             /**
-             * @description NAV is the price per unit, as 1534.20 or 1,534.20.
+             * @description NAV is the price per unit, as 1534.20 or 1,534.20. Send exactly one of nav or pnl.
              * @example 1534.20
              */
-            nav: string;
+            nav?: string;
             note?: string;
+            /**
+             * @description PnL is the total profit (or loss, negative) of the position on asOf, as 250000 or -1,250,000.50. The server sets
+             *     value = costBasis + pnl and nav = value / quantity. Send exactly one of nav or pnl.
+             * @example 250000
+             */
+            pnl?: string;
         };
         "investments.WrapperAllocationDTO": {
+            /** @description AccountID is null for the unassigned group. */
+            accountId?: string;
             /**
              * @description ActualPct is the wrapper's share of its asset type's value; null when the asset type is worth 0.
              * @example 33.33
@@ -7006,7 +8972,7 @@ export interface components {
              */
             targetPct?: string;
             /**
-             * @description Wrapper is the display name; null for the unassigned group.
+             * @description Wrapper is the account's display name; null for the unassigned group.
              * @example Binance
              */
             wrapper?: string;
@@ -7061,6 +9027,8 @@ export interface components {
             sharePct: string;
         };
         "manualassets.AssetDTO": {
+            /** @description CostBasis, UnrealizedGain (currentValue − costBasis) and RealizedGain (the gain of the sales) are set for fixed assets only. */
+            costBasis?: string;
             counterpartyName?: string;
             createdAt?: string;
             /** @example IDR */
@@ -7080,6 +9048,8 @@ export interface components {
             kind?: "FIXED_ASSET" | "RECEIVABLE" | "LIABILITY";
             name?: string;
             note?: string;
+            realizedGain?: string;
+            unrealizedGain?: string;
             updatedAt?: string;
         };
         "manualassets.ListResponse": {
@@ -7092,15 +9062,43 @@ export interface components {
             asset?: components["schemas"]["manualassets.AssetDTO"];
             transaction?: components["schemas"]["transactions.TransactionDTO"];
         };
+        "manualassets.TransactionDTO": {
+            /** @description paid (BUY) or received (SELL) */
+            amount?: string;
+            /** @description CanDelete is true for the transaction behind the asset's newest value change. */
+            canDelete?: boolean;
+            costRemoved?: string;
+            createdAt?: string;
+            id?: string;
+            /** @enum {string} */
+            kind?: "BUY" | "SELL";
+            note?: string;
+            /** @example 2026-12-01 */
+            occurredOn?: string;
+            realizedGain?: string;
+            /** @description ValueSold, CostRemoved and RealizedGain are set for a SELL only. */
+            valueSold?: string;
+        };
+        "manualassets.TransactionListResponse": {
+            /** @example IDR */
+            currency?: string;
+            items?: components["schemas"]["manualassets.TransactionDTO"][];
+        };
+        "manualassets.TransactionResponse": {
+            asset?: components["schemas"]["manualassets.AssetDTO"];
+            transaction?: components["schemas"]["manualassets.TransactionDTO"];
+        };
         "manualassets.ValueChangeDTO": {
-            /** @description CanRevert is true for the newest value change (undo it with DELETE .../value-changes/{id}) and for a settlement entry whose settlement still exists (undo it with the settlement delete). The entry that created the asset can never be reverted. */
+            /** @description AssetTransactionID is the purchase or sale behind a TRANSACTION entry (null once it is deleted). */
+            assetTransactionId?: string;
+            /** @description CanRevert is true for the newest value change (undo it with DELETE .../value-changes/{id}) and for a settlement entry whose settlement still exists (undo it with the settlement delete). The entry that created the asset can never be reverted, and a TRANSACTION entry is undone by deleting its purchase or sale (DELETE .../transactions/{txId}). */
             canRevert?: boolean;
             changedAt?: string;
             id?: string;
             newValue?: string;
             previousValue?: string;
             /** @enum {string} */
-            reason?: "MANUAL" | "SETTLEMENT";
+            reason?: "MANUAL" | "SETTLEMENT" | "TRANSACTION";
             transactionId?: string;
         };
         "manualassets.createRequest": {
@@ -7122,6 +9120,17 @@ export interface components {
             note?: string;
             occurredAt?: string;
             walletId: string;
+        };
+        "manualassets.txRequest": {
+            /** @example 1500 */
+            amount: string;
+            /** @enum {string} */
+            kind: "BUY" | "SELL";
+            note?: string;
+            /** @example 2026-12-01 */
+            occurredOn: string;
+            /** @example 1000 */
+            valueSold?: string;
         };
         "manualassets.updateRequest": {
             counterpartyName?: string;
@@ -7244,6 +9253,31 @@ export interface components {
             unrealizedPl?: string;
             unrealizedPlPct?: string;
         };
+        "networth.MonthDTO": {
+            /**
+             * @description AsOf is the date the month stands for: its last snapshot (or today, for the current month).
+             * @example 2026-10-31
+             */
+            asOf?: string;
+            /** @description Assets is everything owned (debt not subtracted). */
+            assets?: string;
+            cash?: string;
+            /**
+             * @description ChangeAmount and ChangePct compare with the previous month that has data; null for the first month
+             *     (changePct is also null when the previous net worth is 0).
+             */
+            changeAmount?: string;
+            changePct?: string;
+            fixedAssets?: string;
+            investments?: string;
+            liabilities?: string;
+            /** @description the current month, computed now */
+            live?: boolean;
+            /** @example 2026-10 */
+            month?: string;
+            netWorth?: string;
+            receivables?: string;
+        };
         "networth.PointDTO": {
             /** @description Assets is everything owned: cash + investments + fixedAssets + receivables (debt not subtracted). */
             assets?: string;
@@ -7259,6 +9293,16 @@ export interface components {
             live?: boolean;
             netWorth?: string;
             receivables?: string;
+        };
+        "networth.RecapDTO": {
+            /** @example USD */
+            currency?: string;
+            /**
+             * @description FirstMonth is the oldest month listed (history only exists from the first daily snapshot); "" when empty.
+             * @example 2026-03
+             */
+            firstMonth?: string;
+            months?: components["schemas"]["networth.MonthDTO"][];
         };
         "networth.SeriesDTO": {
             /** @description Change is last - first, in money. */
@@ -7310,6 +9354,114 @@ export interface components {
             pctOfTotal?: string;
             /** @enum {string} */
             type?: "BANK" | "E_WALLET" | "CASH" | "OTHER";
+        };
+        "recurring.ConfirmResponse": {
+            plan?: components["schemas"]["recurring.PlanDTO"];
+            transactionId?: string;
+        };
+        "recurring.ListResponse": {
+            /** @description DueCount is how many active plans wait for a confirmation today (the sidebar badge). */
+            dueCount?: number;
+            items?: components["schemas"]["recurring.PlanDTO"][];
+        };
+        "recurring.PlanDTO": {
+            /**
+             * @description in the wallet's currency
+             * @example 5000000
+             */
+            amount?: string;
+            categoryIcon?: string;
+            categoryId?: string;
+            categoryName?: string;
+            createdAt?: string;
+            /** @description MONTHLY only */
+            dayOfMonth?: number;
+            /** @example 2027-12-25 */
+            endDate?: string;
+            /** @enum {string} */
+            frequency?: "WEEKLY" | "MONTHLY" | "YEARLY";
+            id?: string;
+            isActive?: boolean;
+            /** @description active and NextDueDate is today or earlier (the user's today) */
+            isDue?: boolean;
+            /** @enum {string} */
+            kind?: "INCOME" | "EXPENSE";
+            name?: string;
+            /**
+             * @description NextDueDate is the next occurrence waiting to be confirmed or skipped; null once the plan has ended.
+             * @example 2026-12-25
+             */
+            nextDueDate?: string;
+            note?: string;
+            /** @example 2026-12-25 */
+            startDate?: string;
+            /**
+             * @description Status is ACTIVE, PAUSED or ENDED.
+             * @enum {string}
+             */
+            status?: "ACTIVE" | "PAUSED" | "ENDED";
+            /** @example IDR */
+            walletCurrency?: string;
+            /** @description WalletDeleted: the wallet was deleted; edit the plan to pick another before confirming. */
+            walletDeleted?: boolean;
+            walletIcon?: string;
+            walletId?: string;
+            walletName?: string;
+        };
+        "recurring.confirmRequest": {
+            /**
+             * @description Amount overrides the plan's amount for this occurrence only.
+             * @example 5200000
+             */
+            amount?: string;
+        };
+        "recurring.createRequest": {
+            /** @example 5000000 */
+            amount: string;
+            categoryId?: string;
+            /** @description DayOfMonth (MONTHLY only, 1 to 31) defaults to the start date's day; a short month runs on its last day. */
+            dayOfMonth?: number;
+            /** @example 2027-12-25 */
+            endDate?: string;
+            /** @enum {string} */
+            frequency: "WEEKLY" | "MONTHLY" | "YEARLY";
+            isActive?: boolean;
+            /** @enum {string} */
+            kind: "INCOME" | "EXPENSE";
+            name: string;
+            note?: string;
+            /**
+             * @description StartDate defaults to the user's today. Occurrences are counted from today at the earliest: a plan never starts with a backlog.
+             * @example 2026-12-25
+             */
+            startDate?: string;
+            walletId: string;
+        };
+        "recurring.opt-int": {
+            set?: boolean;
+            value?: number;
+        };
+        "recurring.opt-string": {
+            set?: boolean;
+            value?: string;
+        };
+        "recurring.updateRequest": {
+            amount?: string;
+            /** @description null clears it */
+            categoryId?: string;
+            dayOfMonth?: components["schemas"]["recurring.opt-int"];
+            /** @description null clears it */
+            endDate?: components["schemas"]["recurring.opt-string"];
+            /** @enum {string} */
+            frequency?: "WEEKLY" | "MONTHLY" | "YEARLY";
+            isActive?: boolean;
+            /** @enum {string} */
+            kind?: "INCOME" | "EXPENSE";
+            name?: string;
+            /** @description null clears it */
+            note?: components["schemas"]["recurring.opt-string"];
+            startDate?: string;
+            walletId?: string;
         };
         "server.StatusResponse": {
             /** @example ok */
@@ -7422,6 +9574,13 @@ export interface components {
             quantity?: string;
             realizedPl?: string;
             /**
+             * @description Splits and ToWalletSplits attribute this transaction's effect on `wallet` (or
+             *     `toWallet`) between that wallet's participants, by their current percentage
+             *     share. Present only when the respective wallet is shared (Phase P20); absent
+             *     otherwise. Computed at read time, never stored.
+             */
+            splits?: components["schemas"]["transactions.TransactionSplitDTO"][];
+            /**
              * @description SystemKey is set on transactions the backend wrote itself, so the client can localize the
              *     title: OPENING_BALANCE, BALANCE_TOP_UP, BALANCE_ADJUSTMENT. Null for user transactions.
              * @enum {string}
@@ -7431,11 +9590,19 @@ export interface components {
             toAmount?: string;
             toCurrency?: string;
             toWallet?: components["schemas"]["transactions.Ref"];
+            toWalletSplits?: components["schemas"]["transactions.TransactionSplitDTO"][];
             /** @enum {string} */
             type?: "INCOME" | "EXPENSE" | "TRANSFER" | "ADJUSTMENT" | "OPENING_BALANCE";
             unitPrice?: string;
             updatedAt?: string;
             wallet?: components["schemas"]["transactions.Ref"];
+        };
+        "transactions.TransactionSplitDTO": {
+            amount?: string;
+            displayName?: string;
+            participantId?: string;
+            /** @example 3000 */
+            shareBps?: number;
         };
         "transactions.createRequest": {
             /** @example 50000 */
@@ -7521,6 +9688,10 @@ export interface components {
         "users.verifyAppLockRequest": {
             pin: string;
         };
+        "wallets.AcceptResponse": {
+            spaceId?: string;
+            walletId?: string;
+        };
         "wallets.CardStyle": {
             /** @example #4480EE */
             color?: string;
@@ -7556,9 +9727,42 @@ export interface components {
             hideName?: boolean;
             hideType?: boolean;
         };
+        "wallets.InvitationDTO": {
+            invitedAt?: string;
+            ownerName?: string;
+            participantId?: string;
+            shareBps?: number;
+            /** @example 30.00 */
+            sharePct?: string;
+            wallet?: {
+                currency?: string;
+                icon?: string;
+                name?: string;
+            };
+        };
         "wallets.ListResponse": {
             items?: components["schemas"]["wallets.WalletDTO"][];
             total?: components["schemas"]["currency.AggregateResult"];
+        };
+        "wallets.ParticipantDTO": {
+            /** @description Amount is this person's part of the wallet balance, in the wallet's currency. */
+            amount?: string;
+            displayName?: string;
+            email?: string;
+            id?: string;
+            invitedAt?: string;
+            isMe?: boolean;
+            /** @enum {string} */
+            role?: "OWNER" | "PARTICIPANT";
+            /** @example 3000 */
+            shareBps?: number;
+            /** @example 30.00 */
+            sharePct?: string;
+            /** @enum {string} */
+            status?: "ACTIVE" | "INVITED" | "DECLINED" | "REMOVED";
+        };
+        "wallets.ParticipantsResponse": {
+            items?: components["schemas"]["wallets.ParticipantDTO"][];
         };
         "wallets.PrefsRequest": {
             hideLogo?: boolean;
@@ -7570,6 +9774,20 @@ export interface components {
             direction?: string;
             id?: string;
             name?: string;
+        };
+        "wallets.SetParticipantsRequest": {
+            participants: components["schemas"]["wallets.participantRequest"][];
+        };
+        "wallets.SetParticipantsResponse": {
+            items?: components["schemas"]["wallets.ParticipantDTO"][];
+            wallet?: components["schemas"]["wallets.WalletDTO"];
+        };
+        "wallets.ShareChangeDTO": {
+            after?: Record<string, never>;
+            before?: Record<string, never>;
+            changedById?: string;
+            createdAt?: string;
+            id?: string;
         };
         "wallets.Template": {
             id?: string;
@@ -7602,8 +9820,22 @@ export interface components {
             icon?: string;
             id?: string;
             isFavorite?: boolean;
+            isShared?: boolean;
+            myBalance?: string;
+            /**
+             * @description MyShareBps and MyBalance are set only for a SHARED_IN wallet: the viewer's
+             *     percentage of it and their share of Balance, in the wallet's own currency.
+             * @example 3000
+             */
+            myShareBps?: number;
             name?: string;
             overReserved?: boolean;
+            /**
+             * @description Ownership is OWNER for this space's own wallets and SHARED_IN for ones shared
+             *     into it by someone else (read-only; present only with ?include=shared).
+             * @enum {string}
+             */
+            ownership?: "OWNER" | "SHARED_IN";
             /** @example 33.33 */
             pctOfTotal?: string;
             /**
@@ -7616,6 +9848,9 @@ export interface components {
             /** @enum {string} */
             type?: "BANK" | "E_WALLET" | "CASH" | "OTHER";
         };
+        "wallets.acceptRequest": {
+            spaceId: string;
+        };
         "wallets.createRequest": {
             cardStyle?: Record<string, never>;
             currency?: string;
@@ -7626,6 +9861,14 @@ export interface components {
             name: string;
             /** @enum {string} */
             type: "BANK" | "E_WALLET" | "CASH" | "OTHER";
+        };
+        "wallets.participantRequest": {
+            displayName: string;
+            email?: string;
+            isOwner?: boolean;
+            participantId?: string;
+            /** @example 30.00 */
+            sharePct: string;
         };
         "wallets.reorderRequest": {
             ids: string[];

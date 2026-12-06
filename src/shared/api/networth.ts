@@ -106,6 +106,10 @@ export interface NetWorthHistory {
     investments: string
     fixedAssets: string
     assets: string
+    /** The other components of the day, for a per-group change. */
+    cash: string
+    receivables: string
+    liabilities: string
     live: boolean
   }>
 }
@@ -163,7 +167,67 @@ export function useNetWorthHistory(spaceId: string, range: HistoryRange) {
           investments: toMoneyString(p.investments),
           fixedAssets: toMoneyString(p.fixedAssets),
           assets: toMoneyString(p.assets),
+          cash: toMoneyString(p.cash),
+          receivables: toMoneyString(p.receivables),
+          liabilities: toMoneyString(p.liabilities),
           live: Boolean(p.live),
+        })),
+      }
+    },
+  })
+}
+
+/** One calendar month of the recap: the month's last known day, all figures from the server. */
+export interface RecapMonth {
+  /** YYYY-MM */
+  month: string
+  asOf: string
+  netWorth: string
+  /** Versus the previous listed month; null for the oldest month. */
+  changeAmount: string | null
+  /** Null for the oldest month, or when the previous net worth was 0. */
+  changePct: string | null
+  cash: string
+  investments: string
+  fixedAssets: string
+  receivables: string
+  liabilities: string
+  /** The current month, computed now rather than stored. */
+  live: boolean
+}
+
+export interface NetWorthRecap {
+  currency: string
+  /** Newest month first. */
+  months: RecapMonth[]
+}
+
+export const RECAP_MONTHS = 12
+
+/** Month-end net worth and its components for the last months, newest first. */
+export function useNetWorthRecap(spaceId: string, months = RECAP_MONTHS) {
+  return useQuery({
+    queryKey: queryKeys.space(spaceId).netWorthRecap(months),
+    queryFn: async (): Promise<NetWorthRecap> => {
+      const d = (
+        await api.GET('/spaces/{spaceId}/net-worth/recap', {
+          params: { path: { spaceId }, query: { months } },
+        })
+      ).data
+      return {
+        currency: d?.currency ?? '',
+        months: (d?.months ?? []).map((m) => ({
+          month: m.month ?? '',
+          asOf: m.asOf ?? '',
+          netWorth: toMoneyString(m.netWorth),
+          changeAmount: orNull(m.changeAmount),
+          changePct: orNull(m.changePct),
+          cash: toMoneyString(m.cash),
+          investments: toMoneyString(m.investments),
+          fixedAssets: toMoneyString(m.fixedAssets),
+          receivables: toMoneyString(m.receivables),
+          liabilities: toMoneyString(m.liabilities),
+          live: Boolean(m.live),
         })),
       }
     },

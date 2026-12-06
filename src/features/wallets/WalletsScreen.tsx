@@ -1,10 +1,11 @@
 import { arrayMove } from '@dnd-kit/sortable'
 import { Link } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, Plus } from 'lucide-react'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSpace } from '@/app/providers/SpaceProvider'
 import { errorMessage } from '@/shared/api/errors'
 import { PieChart } from '@/shared/charts'
+import { AddTile } from '@/shared/ui/AddTile'
 import { Amount } from '@/shared/ui/Amount'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
@@ -13,6 +14,7 @@ import { EmptyState } from '@/shared/ui/EmptyState'
 import { useLayout } from '@/shared/ui/layout'
 import { Page } from '@/shared/ui/Page'
 import { PageGrid, Panel } from '@/shared/ui/PageGrid'
+import { PageHeader } from '@/shared/ui/PageHeader'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { SortableItem, SortableList } from '@/shared/ui/SortableList'
 import { STAGGER, staggerStyle } from '@/shared/ui/stagger'
@@ -21,9 +23,49 @@ import { WalletCard } from '@/shared/ui/WalletCard'
 import { WarningsStrip } from '@/shared/ui/WarningsStrip'
 import { CreateWalletSheet } from './CreateWalletSheet'
 import { prefsOf } from './display'
-import { moveItem, useReorderWallets, useWallets, type WalletDTO } from './hooks'
+import {
+  moveItem,
+  useReorderWallets,
+  useSharedInWallets,
+  useWallets,
+  type WalletDTO,
+} from './hooks'
 import { walletPieSlices } from './pie'
 import { WalletStack } from './WalletStack'
+
+/** Read-only cards for wallets another space's owner shared into this one, with my share of the balance. */
+function SharedWalletsPanel({ spaceId }: { spaceId: string }) {
+  const shared = useSharedInWallets(spaceId)
+  if (shared.isPending || shared.isError || !shared.data || shared.data.length === 0) return null
+  return (
+    <section aria-labelledby="shared-wallets-heading" className="flex flex-col gap-3">
+      <h2 id="shared-wallets-heading" className="text-lg font-medium">
+        Shared with you
+      </h2>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-6 2xl:grid-cols-3">
+        {shared.data.map((w) => (
+          <Card key={w.id} className="flex flex-col gap-2" data-testid="shared-wallet-card">
+            <div className="flex items-center justify-between gap-2">
+              <p className="flex items-center gap-2 font-medium">
+                <span aria-hidden>{w.icon ?? '💳'}</span>
+                {w.name}
+              </p>
+              <span className="rounded-full bg-surface-3 px-2 py-0.5 text-xs text-label-secondary">
+                Shared
+              </span>
+            </div>
+            <p className="text-2xl font-medium">
+              <Amount value={w.myBalance ?? '0'} currency={w.currency ?? ''} />
+            </p>
+            <p className="text-sm text-label-secondary">
+              Your share: {((w.myShareBps ?? 0) / 100).toFixed(2)}%
+            </p>
+          </Card>
+        ))}
+      </div>
+    </section>
+  )
+}
 
 function TotalCard({ value, currency }: { value: string; currency: string }) {
   return (
@@ -46,8 +88,11 @@ function WalletGrid({
   renderAside,
   onReorder,
   layout,
+  footer,
 }: {
   wallets: readonly WalletDTO[]
+  /** Rendered after the last wallet, outside the sortable ids: it is never dragged or dropped on. */
+  footer?: React.ReactNode
   spaceId: string
   renderAside: (w: WalletDTO, i: number) => React.ReactNode
   onReorder: (from: number, to: number) => void
@@ -113,6 +158,7 @@ function WalletGrid({
           {renderAside(w, i)}
         </SortableItem>
       ))}
+      {footer}
     </SortableList>
   )
 }
@@ -164,22 +210,20 @@ export function WalletsScreen() {
     <div className="sr-only focus-within:not-sr-only">{moveButtons(w, i)}</div>
   )
 
+  // A blank, dashed wallet that is always the last one shown. It sits outside the sortable ids.
+  const addTile = (
+    <AddTile
+      onClick={() => setCreating(true)}
+      className="aspect-[1.7/1] min-h-0 flex-col gap-2 rounded-lg"
+    >
+      Add wallet
+    </AddTile>
+  )
+  const addCard = <li className="min-w-0 list-none">{addTile}</li>
+
   return (
     <Page>
-      <h1 className="sr-only">Wallets</h1>
-      <div className="flex items-center justify-end gap-3">
-        <div className="flex gap-2">
-          {!isWide && wallets.data && wallets.data.items.length > 1 ? (
-            <Button variant="ghost" size="sm" onClick={() => setReordering((r) => !r)}>
-              {reordering ? 'Done' : 'Reorder'}
-            </Button>
-          ) : null}
-          <Button size="sm" onClick={() => setCreating(true)}>
-            <Plus aria-hidden className="size-4" />
-            Add wallet
-          </Button>
-        </div>
-      </div>
+      <PageHeader title="Wallets" />
 
       {wallets.isPending ? (
         <div className="flex flex-col gap-3" aria-busy="true">
@@ -215,8 +259,15 @@ export function WalletsScreen() {
               currency={wallets.data.total.currency || space.baseCurrency}
             />
             <WarningsStrip warnings={wallets.data.total.warnings} />
+            {!isWide && wallets.data.items.length > 1 ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button variant="secondary" size="sm" onClick={() => setReordering((r) => !r)}>
+                  {reordering ? 'Done' : 'Reorder'}
+                </Button>
+              </div>
+            ) : null}
           </div>
-          <div className="min-w-0 lg:col-span-8 lg:row-span-2 lg:row-start-1">
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-8 lg:row-span-2 lg:row-start-1 lg:gap-6">
             {isWide ? (
               <WalletGrid
                 layout="grid"
@@ -224,6 +275,7 @@ export function WalletsScreen() {
                 spaceId={space.id}
                 renderAside={renderGridAside}
                 onReorder={move}
+                footer={addCard}
               />
             ) : reordering ? (
               <WalletGrid
@@ -232,6 +284,7 @@ export function WalletsScreen() {
                 spaceId={space.id}
                 renderAside={renderAside}
                 onReorder={move}
+                footer={addCard}
               />
             ) : (
               <WalletStack
@@ -243,6 +296,7 @@ export function WalletsScreen() {
                 renderAside={renderAside}
               />
             )}
+            {isWide || reordering ? null : addTile}
           </div>
           <Panel
             span={4}
@@ -261,6 +315,8 @@ export function WalletsScreen() {
           </Panel>
         </PageGrid>
       )}
+
+      <SharedWalletsPanel spaceId={space.id} />
 
       {creating ? <CreateWalletSheet onClose={() => setCreating(false)} /> : null}
     </Page>

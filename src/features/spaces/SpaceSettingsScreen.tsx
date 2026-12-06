@@ -25,7 +25,7 @@ import { MembersSection } from './MembersSection'
 const schema = z.object({
   name: z.string().trim().min(1, 'Enter a name').max(40, 'Use at most 40 characters'),
   avatarEmoji: z.string().min(1),
-  avatarColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a hex colour like #4480EE'),
+  avatarColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Enter a 6-digit colour code, like #4480EE'),
   baseCurrency: z.string().min(1),
   autoFxConversion: z.boolean(),
   trackingMode: z.enum(['FULL_NET_WORTH', 'CASH_ONLY']),
@@ -101,7 +101,7 @@ function SpaceForm({ space, isOwner }: { space: ActiveSpace; isOwner: boolean })
       className="flex flex-col gap-5"
     >
       {readOnly ? (
-        <p className="rounded-md border border-border bg-surface-1 px-4 py-3 text-sm text-label-secondary">
+        <p className="rounded-md bg-surface-1 shadow-card px-4 py-3 text-sm text-label-secondary">
           Only the space owner can change these settings.
         </p>
       ) : null}

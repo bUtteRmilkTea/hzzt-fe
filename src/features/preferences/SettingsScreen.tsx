@@ -134,9 +134,31 @@ export function SettingsScreen() {
           ),
         },
         {
+          id: 'recap',
+          label: 'Monthly recap',
+          node: (
+            <SettingsRow
+              label="Monthly recap"
+              to="/s/$spaceId/recap"
+              params={{ spaceId: space.id }}
+            />
+          ),
+        },
+        {
           id: 'goals',
           label: 'Goals',
           node: <SettingsRow label="Goals" to="/s/$spaceId/goals" params={{ spaceId: space.id }} />,
+        },
+        {
+          id: 'recurring',
+          label: 'Recurring',
+          node: (
+            <SettingsRow
+              label="Recurring"
+              to="/s/$spaceId/recurring"
+              params={{ spaceId: space.id }}
+            />
+          ),
         },
         {
           id: 'currency',

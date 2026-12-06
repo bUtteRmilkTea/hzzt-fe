@@ -13,6 +13,7 @@ export const overview = (
   transactionCount: 14,
   period: { from: '2026-11-01', to: '2026-11-30' },
   change: { incomePct: '10.00', expensePct: '-5.50', netPct: '15.00' },
+  previous: { income: '4545454', expense: '1322751', net: '3222703' },
   warnings: [],
   ...over,
 })

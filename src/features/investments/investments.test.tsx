@@ -163,6 +163,7 @@ describe('create investment', () => {
     )
     const user = userEvent.setup()
     await open(user, 'Indonesian stock')
+    await user.click(screen.getByRole('radio', { name: 'Manual' }))
     expect(screen.queryByLabelText('Quantity')).not.toBeInTheDocument() // there is no quantity field to type into
     await user.type(screen.getByLabelText('Lots'), '2')
     expect(screen.getByTestId('derived-shares')).toHaveTextContent('= 200 shares')
@@ -185,13 +186,13 @@ describe('create investment', () => {
 
   it('disables the Auto tab for types without auto pricing, with a short reason', async () => {
     const user = userEvent.setup()
-    await open(user, 'Indonesian stock')
+    await open(user, 'Mutual fund')
     expect(screen.getByRole('radio', { name: 'Auto' })).toBeDisabled()
     expect(
-      screen.getByText(/Automatic pricing isn't available for indonesian stock/),
+      screen.getByText(/Automatic pricing isn't available for mutual fund/),
     ).toBeInTheDocument()
-    await user.selectOptions(screen.getByLabelText('Type'), 'MUTUAL_FUND')
-    expect(screen.getByRole('radio', { name: 'Auto' })).toBeDisabled()
+    await user.selectOptions(screen.getByLabelText('Type'), 'ID_STOCK')
+    expect(screen.getByRole('radio', { name: 'Auto' })).toBeEnabled()
     await user.selectOptions(screen.getByLabelText('Type'), 'CRYPTO')
     expect(screen.getByRole('radio', { name: 'Auto' })).toBeEnabled()
   })
@@ -401,6 +402,38 @@ describe('investment detail', () => {
     await screen.findByTestId('valuation')
     expect(screen.queryByRole('button', { name: /Refresh/ })).not.toBeInTheDocument()
     expect(screen.getAllByText('Typed price').length).toBeGreaterThan(0)
+  })
+
+  it('an Indonesian stock can be priced by hand and put back on the market price', async () => {
+    const patches: Record<string, unknown>[] = []
+    server.use(
+      http.get(`${I}/i-2`, () => HttpResponse.json(bbca)),
+      http.patch(`${I}/i-2`, async ({ request }) => {
+        patches.push((await request.json()) as Record<string, unknown>)
+        return HttpResponse.json(bbca)
+      }),
+    )
+    const user = userEvent.setup()
+    renderApp('/s/s-1/investments/i-2')
+    await user.click(await screen.findByRole('button', { name: 'Update price' }))
+    for (const k of ['9', '8', '0', '0'])
+      await user.click(
+        screen.getAllByRole('button', { name: new RegExp(`^${k}$`) }).at(-1) as HTMLElement,
+      )
+    await user.click(await screen.findByRole('button', { name: 'Save price' }))
+    await waitFor(() =>
+      expect(patches[0]).toMatchObject({ priceMode: 'MANUAL', manualCurrentValue: null }),
+    )
+    expect(patches[0]?.manualPrice).toMatch(/9800$/)
+    await user.click(screen.getByRole('button', { name: 'Use market price' }))
+    await waitFor(() => expect(patches[1]).toEqual({ priceMode: 'AUTO' }))
+  })
+
+  it('other types offer no by-hand price button', async () => {
+    server.use(http.get(`${I}/i-1`, () => HttpResponse.json(btc)))
+    renderApp('/s/s-1/investments/i-1')
+    await screen.findByTestId('valuation')
+    expect(screen.queryByTestId('manual-price-actions')).not.toBeInTheDocument()
   })
 
   it('a shared-in investment offers no edit affordance anywhere, and shows my share beside the total', async () => {

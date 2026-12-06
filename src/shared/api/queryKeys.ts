@@ -10,6 +10,8 @@ export const queryKeys = {
   categorySuggestions: (type: string) => ['category-suggestions', type] as const,
   investmentTypes: () => ['investment-types'] as const,
   sharedInvitations: () => ['shared-investment-invitations'] as const,
+  sharedWalletInvitations: () => ['shared-wallet-invitations'] as const,
+  sharedAccountInvitations: () => ['shared-investment-account-invitations'] as const,
   instrumentSearch: (kind: string, q: string) => ['instrument-search', kind, q] as const,
   walletCardPresets: () => ['wallet-card-presets'] as const,
   walletCardTemplates: () => ['wallet-card-templates'] as const,
@@ -29,19 +31,32 @@ export const queryKeys = {
     participants: (id: string) => ['space', spaceId, 'investments', id, 'participants'] as const,
     /** Under `investments()` so every money-moving write refreshes the history too. */
     investmentTrades: (id: string) => ['space', spaceId, 'investments', id, 'trades'] as const,
+    investmentValuations: (id: string) =>
+      ['space', spaceId, 'investments', id, 'valuations'] as const,
     wallets: () => ['space', spaceId, 'wallets'] as const,
+    /** A distinct key (still under the `wallets` prefix, so invalidateMoney's plain `wallets()` still catches it). */
+    walletsShared: () => ['space', spaceId, 'wallets', 'shared'] as const,
     wallet: (id: string) => ['space', spaceId, 'wallets', id] as const,
+    walletParticipants: (id: string) => ['space', spaceId, 'wallets', id, 'participants'] as const,
+    investmentAccounts: () => ['space', spaceId, 'investment-accounts'] as const,
+    investmentAccount: (id: string) => ['space', spaceId, 'investment-accounts', id] as const,
+    investmentAccountParticipants: (id: string) =>
+      ['space', spaceId, 'investment-accounts', id, 'participants'] as const,
     transactions: (filters?: unknown) => ['space', spaceId, 'transactions', filters] as const,
     netWorth: () => ['space', spaceId, 'net-worth'] as const,
     netWorthSummary: () => ['space', spaceId, 'net-worth', 'summary'] as const,
     netWorthHistory: (range: string) => ['space', spaceId, 'net-worth', 'history', range] as const,
+    netWorthRecap: (months: number) => ['space', spaceId, 'net-worth', 'recap', months] as const,
     manualAssets: (kind?: string) => ['space', spaceId, 'manual-assets', kind] as const,
     manualAssetsAll: () => ['space', spaceId, 'manual-assets'] as const,
     manualAsset: (id: string) => ['space', spaceId, 'manual-assets', 'one', id] as const,
+    manualAssetTransactions: (id: string) =>
+      ['space', spaceId, 'manual-assets', 'one', id, 'transactions'] as const,
     goal: (id: string) => ['space', spaceId, 'goals', id] as const,
     dashboard: () => ['space', spaceId, 'dashboard'] as const,
     dashboardView: (view: string, params: unknown) =>
       ['space', spaceId, 'dashboard', view, params] as const,
     goals: () => ['space', spaceId, 'goals'] as const,
+    recurringPlans: () => ['space', spaceId, 'recurring-plans'] as const,
   }),
 }

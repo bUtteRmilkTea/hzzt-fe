@@ -112,7 +112,7 @@ export function EditTransactionSheet() {
           ) : null}
 
           {kind === 'read-only' ? (
-            <p className="rounded-md border border-border bg-surface-1 px-4 py-3 text-sm text-label-secondary">
+            <p className="rounded-md bg-surface-1 shadow-card px-4 py-3 text-sm text-label-secondary">
               This entry is edited from its own screen (investments or assets), not here.
             </p>
           ) : null}

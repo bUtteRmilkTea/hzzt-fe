@@ -9,8 +9,10 @@ import { cn } from '@/shared/ui/cn'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { Input } from '@/shared/ui/Input'
 import { Page } from '@/shared/ui/Page'
+import { PageHeader } from '@/shared/ui/PageHeader'
 import { PeriodPicker } from '@/shared/ui/PeriodPicker'
 import { Skeleton } from '@/shared/ui/Skeleton'
+import { takeHistorySearchFocus } from '@/shared/ui/searchFocus'
 import { STAGGER, staggerStyle } from '@/shared/ui/stagger'
 import { DayGroupHeader, TransactionRow } from '@/shared/ui/TransactionRow'
 import { WarningsStrip } from '@/shared/ui/WarningsStrip'
@@ -22,10 +24,15 @@ import { useDailySummary, useTransactions } from './hooks'
 import type { PendingTransaction } from './optimistic'
 import { returnToFor } from './returnTo'
 
-const HEADER_PX = 44
-/** A dense row (48px) plus its 1px divider. */
-const ROW_PX = 49
-const PREFETCH_ROWS = 12
+const HEADER_PX = 52
+/** A row (64px) plus a 4px gap, so each row is its own rounded tile on hover. */
+const ROW_PX = 68
+/** Vertical padding inside a day's card, and the space between two cards. */
+const CARD_PAD_PX = 16
+const CARD_GAP_PX = 12
+const PREFETCH_GROUPS = 3
+/** Rows shown with the entrance stagger. */
+const STAGGER_ROWS = 12
 
 type Row =
   | { kind: 'header'; key: string; date: string }
@@ -46,6 +53,26 @@ export function toRows(items: readonly PendingTransaction[]): Row[] {
   return rows
 }
 
+interface DayGroup {
+  key: string
+  date: string
+  txns: PendingTransaction[]
+}
+
+/** One group per local day, in the order the list came in. Each is drawn as its own card. */
+export function toGroups(items: readonly PendingTransaction[]): DayGroup[] {
+  const groups: DayGroup[] = []
+  for (const txn of items) {
+    const day = txn.occurredAt ? dayOf(txn.occurredAt) : ''
+    const last = groups.at(-1)
+    if (last && last.date === day) last.txns.push(txn)
+    else groups.push({ key: `d-${day}`, date: day, txns: [txn] })
+  }
+  return groups
+}
+
+const groupHeight = (g: DayGroup) => HEADER_PX + g.txns.length * ROW_PX + CARD_PAD_PX + CARD_GAP_PX
+
 export function HistoryScreen() {
   const { space } = useSpace()
   const search = useSearch({ from: '/_authed/s/$spaceId/history' })
@@ -59,6 +86,11 @@ export function HistoryScreen() {
 
   // Search text: typed locally, written to the URL once the user pauses.
   const [text, setText] = useState(filters.q)
+  const searchRef = useRef<HTMLInputElement>(null)
+  // The top bar's search pill (or Cmd/Ctrl+K) lands here and asks for the field.
+  useEffect(() => {
+    if (takeHistorySearchFocus()) searchRef.current?.focus()
+  }, [])
   const debounced = useDebounce(text, 300)
   useEffect(() => {
     if (debounced.trim() === filters.q) return
@@ -71,7 +103,7 @@ export function HistoryScreen() {
   }, [debounced, filters, navigate, space.id])
 
   const items = useMemo(() => txns.data?.pages.flatMap((p) => p.items) ?? [], [txns.data])
-  const rows = useMemo(() => toRows(items), [items])
+  const groups = useMemo(() => toGroups(items), [items])
   const totals = useMemo(
     () => new Map((summary.data?.items ?? []).map((d) => [d.date, d])),
     [summary.data],
@@ -79,8 +111,8 @@ export function HistoryScreen() {
 
   const listRef = useRef<HTMLDivElement>(null)
   const virtualizer = useWindowVirtualizer({
-    count: rows.length,
-    estimateSize: (i) => (rows[i]?.kind === 'header' ? HEADER_PX : ROW_PX),
+    count: groups.length,
+    estimateSize: (i) => (groups[i] ? groupHeight(groups[i]) : HEADER_PX),
     overscan: 8,
     scrollMargin: listRef.current?.offsetTop ?? 0,
   })
@@ -90,9 +122,9 @@ export function HistoryScreen() {
   const lastIndex = virtualItems.at(-1)?.index ?? -1
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = txns
   useEffect(() => {
-    if (lastIndex >= rows.length - PREFETCH_ROWS && hasNextPage && !isFetchingNextPage)
+    if (lastIndex >= groups.length - PREFETCH_GROUPS && hasNextPage && !isFetchingNextPage)
       void fetchNextPage()
-  }, [lastIndex, rows.length, hasNextPage, isFetchingNextPage, fetchNextPage])
+  }, [lastIndex, groups.length, hasNextPage, isFetchingNextPage, fetchNextPage])
 
   const count = activeFilterCount(filters)
   const filtered = hasAnyFilter(filters)
@@ -108,9 +140,9 @@ export function HistoryScreen() {
   return (
     <Page className="flex-row gap-6">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <h1 className="sr-only">History</h1>
+        <PageHeader title="History" />
 
-        <div className="sticky top-14 z-20 -mx-4 flex flex-col gap-2 bg-bg px-4 py-2 lg:top-0 lg:mx-0 lg:px-0">
+        <div className="sticky top-14 z-20 -mx-[var(--content-px)] flex flex-col gap-2 bg-bg px-[var(--content-px)] py-2 lg:top-0 lg:mx-0 lg:px-0">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-48 flex-1">
               <Search
@@ -118,6 +150,7 @@ export function HistoryScreen() {
                 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-label-tertiary"
               />
               <Input
+                ref={searchRef}
                 type="search"
                 aria-label="Search transactions"
                 placeholder="Search"
@@ -135,7 +168,7 @@ export function HistoryScreen() {
               params={{ spaceId: space.id }}
               search={(prev) => prev}
               aria-label={count > 0 ? `Filters, ${count} active` : 'Filters'}
-              className="relative inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full border border-border bg-surface-1 px-4 text-sm font-medium"
+              className="relative inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-surface-1 shadow-card px-4 text-sm font-medium"
             >
               <ListFilter aria-hidden className="size-4" />
               Filters
@@ -200,12 +233,12 @@ export function HistoryScreen() {
               style={{ height: virtualizer.getTotalSize(), position: 'relative' }}
             >
               {virtualItems.map((v) => {
-                const row = rows[v.index]
-                if (!row) return null
-                const day = row.kind === 'header' ? totals.get(row.date) : undefined
+                const group = groups[v.index]
+                if (!group) return null
+                const day = totals.get(group.date)
                 return (
                   <li
-                    key={row.key}
+                    key={group.key}
                     style={{
                       position: 'absolute',
                       top: 0,
@@ -215,30 +248,45 @@ export function HistoryScreen() {
                       transform: `translateY(${v.start - virtualizer.options.scrollMargin}px)`,
                     }}
                   >
-                    {row.kind === 'header' ? (
+                    {/* One rounded card per date; the gap between cards is part of the row's height. */}
+                    <section
+                      className="overflow-hidden rounded-2xl bg-surface-1 p-2 shadow-card"
+                      style={{ height: v.size - CARD_GAP_PX }}
+                    >
                       <DayGroupHeader
-                        date={row.date}
+                        date={group.date}
                         sticky={false}
                         level={2}
-                        income={day?.income}
-                        expense={day?.expense}
+                        className="h-13 px-3 pt-3 text-base"
+                        income={day?.income ?? '0'}
+                        expense={day?.expense ?? '0'}
                         currency={summary.data?.currency}
                       />
-                    ) : (
-                      <Link
-                        to="/s/$spaceId/transactions/$id"
-                        params={{ spaceId: space.id, id: row.txn.id as string }}
-                        className={cn('block border-b border-border', v.index < 12 && STAGGER)}
-                        style={v.index < 12 ? staggerStyle(v.index) : undefined}
-                      >
-                        <TransactionRow
-                          transaction={row.txn}
-                          pending={row.txn.pending}
-                          showWallet
-                          dense
-                        />
-                      </Link>
-                    )}
+                      <ul className="list-none">
+                        {group.txns.map((txn, i) => (
+                          <li key={txn.id} className="pb-1">
+                            <Link
+                              to="/s/$spaceId/transactions/$id"
+                              params={{ spaceId: space.id, id: txn.id as string }}
+                              className={cn(
+                                'block h-16 rounded-xl px-3 transition-colors duration-150 hover:bg-surface-2',
+                                v.index === 0 && i < STAGGER_ROWS && STAGGER,
+                              )}
+                              style={
+                                v.index === 0 && i < STAGGER_ROWS ? staggerStyle(i) : undefined
+                              }
+                            >
+                              <TransactionRow
+                                transaction={txn}
+                                pending={txn.pending}
+                                showWallet
+                                dense
+                              />
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
                   </li>
                 )
               })}

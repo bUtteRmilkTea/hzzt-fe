@@ -15,6 +15,8 @@ export interface Overview {
   net: string
   /** Percentage changes against the previous period; null when the previous value was 0. */
   change: { incomePct: string | null; expensePct: string | null; netPct: string | null }
+  /** Totals of the period before this one; null for all time. */
+  previous: { income: string; expense: string; net: string } | null
   transactionCount: number
   warnings: Warning[]
 }
@@ -42,6 +44,13 @@ export function useOverview(spaceId: string, period: Period) {
           expensePct: pct(d?.change?.expensePct),
           netPct: pct(d?.change?.netPct),
         },
+        previous: d?.previous
+          ? {
+              income: toMoneyString(d.previous.income),
+              expense: toMoneyString(d.previous.expense),
+              net: toMoneyString(d.previous.net),
+            }
+          : null,
         transactionCount: d?.transactionCount ?? 0,
         warnings: d?.warnings ?? [],
       }

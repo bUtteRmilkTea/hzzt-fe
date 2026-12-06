@@ -2,11 +2,10 @@ import type { HTMLAttributes } from 'react'
 import { cn } from './cn'
 
 /**
- * The one card surface: same radius, border, padding and shadow on every screen. Anything that
+ * The one card surface: same radius, padding and shadow (no outline: the surface step and soft shadow separate it) on every screen. Anything that
  * looks like a card uses this class (directly or through <Card>), so spacing never drifts.
  */
-export const cardClass =
-  'min-w-0 rounded-lg border border-border bg-surface-1 p-4 shadow-card lg:p-5'
+export const cardClass = 'min-w-0 rounded-lg bg-surface-1 p-4 shadow-card lg:p-5'
 
 /** Adds a hover lift and a press response. For cards that are links or buttons. */
 export const cardInteractive = 'card-interactive'

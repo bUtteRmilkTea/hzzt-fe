@@ -17,10 +17,9 @@ import { EmojiPicker } from '@/shared/ui/EmojiPicker'
 import { Field } from '@/shared/ui/Field'
 import { Input } from '@/shared/ui/Input'
 import { MoneyInput } from '@/shared/ui/MoneyInput'
-import { Page } from '@/shared/ui/Page'
-import { PageHeader } from '@/shared/ui/PageHeader'
 import { PALETTE } from '@/shared/ui/palette'
 import { Select } from '@/shared/ui/Select'
+import { SheetShell } from '@/shared/ui/SheetShell'
 import { useToast } from '@/shared/ui/Toast'
 import { useCreateGoal } from './hooks'
 import { availableAfter, reserveProblem } from './reserve'
@@ -117,8 +116,13 @@ export function GoalFormScreen() {
   })
 
   return (
-    <Page width="form" gap={5}>
-      <PageHeader title="Add goal" />
+    <SheetShell
+      open
+      onOpenChange={(o) =>
+        !o && void navigate({ to: '/s/$spaceId/goals', params: { spaceId: space.id } })
+      }
+      title="Add goal"
+    >
       <form noValidate onSubmit={submit} className="flex flex-col gap-5">
         {formError ? (
           <p role="alert" className="text-sm text-negative">
@@ -232,6 +236,6 @@ export function GoalFormScreen() {
           {create.isPending ? 'Adding…' : 'Add goal'}
         </Button>
       </form>
-    </Page>
+    </SheetShell>
   )
 }
