@@ -126,8 +126,8 @@ describe('goals page layout (F36-T02)', () => {
     const grids = await screen.findAllByTestId('goals-grid')
     expect(grids[0]?.className).toContain('grid-cols-1')
     expect(grids[0]?.className).toContain('sm:grid-cols-2')
-    expect(grids[0]?.className).toContain('xl:grid-cols-3')
-    expect(grids[0]?.className).toContain('items-start')
+    expect(grids[0]?.className).toContain('xl:grid-cols-4')
+    expect(grids[0]?.className).toContain('items-stretch')
     const toggle = screen.getByRole('button', { name: /Achieved \(1\)/ })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     const ring = screen.getAllByRole('progressbar', { name: 'Progress' })[0] as HTMLElement

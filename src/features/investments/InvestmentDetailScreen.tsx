@@ -26,6 +26,8 @@ import { ManualPriceSheet } from './ManualPriceSheet'
 import { overridesMarket, PriceSourceBadge } from './priceSource'
 import { TradeHistory } from './TradeHistory'
 import { TradeSheet } from './TradeSheet'
+import { ValuationHistory } from './ValuationHistory'
+import { ValuationSheet } from './ValuationSheet'
 import { bpsToPct, isSharedIn, parseValuation } from './valuation'
 
 const REFRESH_COOLDOWN_S = 60
@@ -55,6 +57,7 @@ export function InvestmentDetailScreen() {
   const useLive = useUseLivePrice(id)
   const setPrice = useSetManualPrice(id)
   const [pricing, setPricing] = useState(false)
+  const [recording, setRecording] = useState(false)
   const [trade, setTrade] = useState<'BUY' | 'SELL' | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [cooldown, setCooldown] = useState(0)
@@ -244,6 +247,9 @@ export function InvestmentDetailScreen() {
               </Line>
             ) : null}
           </Card>
+          {i.assetType === 'MUTUAL_FUND' && !sharedIn ? (
+            <ValuationHistory investmentId={id} quote={quote} />
+          ) : null}
           <TradeHistory
             investmentId={id}
             quote={quote}
@@ -277,6 +283,15 @@ export function InvestmentDetailScreen() {
                     : refresh.isPending
                       ? 'Refreshing…'
                       : 'Refresh price'}
+                </Button>
+              ) : null}
+              {i.assetType === 'MUTUAL_FUND' ? (
+                <Button
+                  variant="secondary"
+                  data-testid="record-value"
+                  onClick={() => setRecording(true)}
+                >
+                  Record value (PnL or NAV)
                 </Button>
               ) : null}
               {canSetPriceByHand(i.assetType) ? (
@@ -327,6 +342,16 @@ export function InvestmentDetailScreen() {
           currency={quote}
           current={v?.price ?? ''}
           onClose={() => setPricing(false)}
+        />
+      ) : null}
+
+      {recording ? (
+        <ValuationSheet
+          id={id}
+          name={i.name ?? 'this fund'}
+          currency={quote}
+          costBasis={v?.costBasis ?? ''}
+          onClose={() => setRecording(false)}
         />
       ) : null}
 

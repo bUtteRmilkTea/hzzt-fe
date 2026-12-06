@@ -118,8 +118,14 @@ export function makeAuthedHandlers(
     http.get(`${BASE}/spaces/:spaceId/net-worth/history`, () =>
       HttpResponse.json({ currency: 'IDR', points: [], range: '1M' }),
     ),
+    http.get(`${BASE}/spaces/:spaceId/net-worth/recap`, () =>
+      HttpResponse.json({ currency: 'IDR', firstMonth: '', months: [] }),
+    ),
     http.get(`${BASE}/spaces/:spaceId/manual-assets`, () =>
       HttpResponse.json({ items: [], totals: {} }),
+    ),
+    http.get(`${BASE}/spaces/:spaceId/manual-assets/:id/transactions`, () =>
+      HttpResponse.json({ currency: 'IDR', items: [] }),
     ),
     http.get(`${BASE}/spaces/:spaceId/goals`, () => HttpResponse.json({ items: [] })),
     http.get(`${BASE}/me/shared-wallet-invitations`, () => HttpResponse.json([])),
@@ -150,8 +156,14 @@ export const authedHandlers = [
   http.get(`${BASE}/spaces/:spaceId/net-worth/history`, () =>
     HttpResponse.json({ currency: 'IDR', points: [], range: '1M' }),
   ),
+  http.get(`${BASE}/spaces/:spaceId/net-worth/recap`, () =>
+    HttpResponse.json({ currency: 'IDR', firstMonth: '', months: [] }),
+  ),
   http.get(`${BASE}/spaces/:spaceId/manual-assets`, () =>
     HttpResponse.json({ items: [], totals: {} }),
+  ),
+  http.get(`${BASE}/spaces/:spaceId/manual-assets/:id/transactions`, () =>
+    HttpResponse.json({ currency: 'IDR', items: [] }),
   ),
   http.get(`${BASE}/spaces/:spaceId/goals`, () => HttpResponse.json({ items: [] })),
 ]

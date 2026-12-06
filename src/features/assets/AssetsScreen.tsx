@@ -5,8 +5,8 @@ import { useSpace } from '@/app/providers/SpaceProvider'
 import { GrowthChart } from '@/features/growth/GrowthChart'
 import { useInvestments, useInvestmentTypes } from '@/features/investments/hooks'
 import { TypedPriceNote } from '@/features/investments/priceSource'
+import { useAccountNames } from '@/shared/api/investmentAccounts'
 import { useWallets } from '@/shared/api/wallets'
-import { PieChart } from '@/shared/charts'
 import { toMoneyString } from '@/shared/money'
 import { Amount } from '@/shared/ui/Amount'
 import { Button } from '@/shared/ui/Button'
@@ -15,10 +15,12 @@ import { Collapsible } from '@/shared/ui/Collapsible'
 import { cn } from '@/shared/ui/cn'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { Page } from '@/shared/ui/Page'
+import { PageHeader } from '@/shared/ui/PageHeader'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { TwoColumn } from '@/shared/ui/TwoColumn'
 import { WarningsStrip } from '@/shared/ui/WarningsStrip'
 import { AssetBreakdownList } from './AssetBreakdownList'
+import { AssetMix } from './AssetMix'
 import { accountGroups, assetMixSlices, capEach, cashGroups, topAccounts } from './breakdown'
 import { useManualAssets, useNetWorthSummary } from './hooks'
 import { KINDS, type KindMeta } from './kinds'
@@ -45,12 +47,9 @@ function Section({
   summary?: string
   children: ReactNode
 }) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(false)
   return (
-    <section
-      aria-label={title}
-      className="rounded-lg border border-border bg-surface-1 shadow-card"
-    >
+    <section aria-label={title} className="rounded-lg bg-surface-1 shadow-card">
       <div className="flex items-center justify-between gap-3 px-4 py-3">
         <button
           type="button"
@@ -175,6 +174,7 @@ export function AssetsScreen() {
   const wallets = useWallets(space.id)
   const investments = useInvestments(space.id, !cashOnly)
   const types = useInvestmentTypes()
+  const accountNames = useAccountNames(space.id)
   const typeLabel = (assetType: string) =>
     types.data?.find((t) => t.assetType === assetType)?.label ?? assetType
   const s = summary.data
@@ -207,9 +207,20 @@ export function AssetsScreen() {
     </Section>
   ) : null
 
-  const allInvestmentGroups = accountGroups(investments.data?.items ?? [], typeLabel, space.id)
+  const allInvestmentGroups = accountGroups(
+    investments.data?.items ?? [],
+    typeLabel,
+    space.id,
+    accountNames,
+  )
   const investmentRows = allInvestmentGroups.flatMap((g) => g.rows)
-  const top = topAccounts(investments.data?.items ?? [], typeLabel, space.id, TOP_ACCOUNTS)
+  const top = topAccounts(
+    investments.data?.items ?? [],
+    typeLabel,
+    space.id,
+    TOP_ACCOUNTS,
+    accountNames,
+  )
   const investmentsSection = s ? (
     <Section
       title="Investments"
@@ -268,7 +279,7 @@ export function AssetsScreen() {
 
   return (
     <Page>
-      <h1 className="sr-only">Assets</h1>
+      <PageHeader title="Assets" />
 
       {summary.isPending ? (
         <Skeleton className="h-24" />
@@ -283,8 +294,7 @@ export function AssetsScreen() {
             aria-label={cashOnly ? 'Cash total' : 'Net worth'}
             className={cn(
               cardClass,
-              mix.length > 1 &&
-                'grid items-center gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]',
+              mix.length > 1 && 'grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]',
               mix.length <= 1 && 'flex flex-col gap-3',
             )}
           >
@@ -304,24 +314,19 @@ export function AssetsScreen() {
               />
             </div>
             {mix.length > 1 ? (
-              <div data-testid="asset-mix" className="flex min-w-0 flex-col gap-2">
-                <h2 className="text-base font-medium">Share of gross total</h2>
-                <PieChart
-                  donut
-                  draw
-                  layout="row"
-                  size={140}
-                  slices={mix}
-                  currency={currency}
-                  label="Share of gross total by asset group"
-                />
-                <p className="text-xs text-label-tertiary">
-                  Debt counts as its own slice. Net worth subtracts it.
-                </p>
-              </div>
+              <AssetMix slices={mix} currency={currency} spaceId={space.id} />
             ) : null}
           </section>
           <WarningsStrip warnings={s.warnings} />
+          <Link
+            to="/s/$spaceId/recap"
+            params={{ spaceId: space.id }}
+            data-testid="recap-link"
+            className={cn(cardClass, 'flex items-center justify-between text-sm font-medium')}
+          >
+            Monthly recap
+            <ArrowUpRight aria-hidden className="size-4 text-label-secondary" />
+          </Link>
 
           {cashOnly ? (
             cash

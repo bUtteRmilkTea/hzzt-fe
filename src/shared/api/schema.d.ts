@@ -4727,8 +4727,8 @@ export interface paths {
         };
         put?: never;
         /**
-         * Record the NAV of a mutual fund on a date
-         * @description Mutual funds only (422 VALUATIONS_NOT_SUPPORTED otherwise) and the owner only (403 OWNER_ONLY). One valuation per `asOf` date: sending the same date again replaces it (200, the old value is logged), so a typo is fixed by sending it again. The newest valuation is copied into the investment (`manualPrice` = nav, `details.navDate` = asOf) so every total keeps working; an older date only adds history. `manualCurrentValue` is never touched (if one is set it still wins). The quantity and cost basis of the position are snapshotted when it is typed, so a later BUY or SELL does not rewrite an earlier month. There is no reminder or job: the age of the NAV is `valuation.navAgeDays` on the investment.
+         * Record the NAV, or the total PnL, of a mutual fund on a date
+         * @description Send exactly one of `nav` (price per unit) or `pnl` (the total profit or loss of the position on that date, negative for a loss). With `pnl` the server computes `value` = costBasis + pnl and `nav` = value / quantity (8 places), stores both and remembers what was typed (`entryMode` PNL, `pnlInput`); it needs units (422 PNL_NEEDS_POSITION) and a loss no larger than the cost (422 PNL_EXCEEDS_COST). Mutual funds only (422 VALUATIONS_NOT_SUPPORTED otherwise) and the owner only (403 OWNER_ONLY). One valuation per `asOf` date: sending the same date again replaces it (200, the old value is logged), so a typo is fixed by sending it again. The newest valuation is copied into the investment (`manualPrice` = nav, `details.navDate` = asOf) so every total keeps working; an older date only adds history. `manualCurrentValue` is never touched (if one is set it still wins). The quantity and cost basis of the position are snapshotted when it is typed, so a later BUY or SELL does not rewrite an earlier month. There is no reminder or job: the age of the NAV is `valuation.navAgeDays` on the investment.
          */
         post: {
             parameters: {
@@ -5614,6 +5614,192 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/spaces/{spaceId}/manual-assets/{id}/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Purchases and sales of a fixed asset
+         * @description Newest first. Fixed assets only (422 ASSET_TRANSACTION_NOT_SUPPORTED). `canDelete` marks the one transaction that can be deleted now.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Asset ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["manualassets.TransactionListResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description ASSET_TRANSACTION_NOT_SUPPORTED */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Record a purchase or a sale of a fixed asset (no wallet moves)
+         * @description BUY: `amount` is what was paid; the asset's cost basis and `currentValue` both go up by it. SELL: `amount` is what was received and `valueSold` the part of the current value that leaves (the whole value for a full sale, at most `currentValue`); the cost basis goes down in proportion, and `realizedGain` = amount − the cost that left. Both are written to the value history as a TRANSACTION entry. Purchases and sales count as money put in or taken out (not market change) in the net-worth history. Fixed assets only; `occurredOn` must not be in the future.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Asset ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Purchase or sale */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["manualassets.txRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["manualassets.TransactionResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description ASSET_TRANSACTION_NOT_SUPPORTED, SELL_EXCEEDS_VALUE */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spaces/{spaceId}/manual-assets/{id}/transactions/{txId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Undo a purchase or sale of a fixed asset
+         * @description Value and cost basis go back as they were and the value-history entry is removed. Only the transaction behind the newest value change can be deleted (409 VALUE_CHANGED_SINCE otherwise); see `canDelete`. Answers the asset.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                    /** @description Asset ID */
+                    id: string;
+                    /** @description Transaction ID */
+                    txId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["manualassets.AssetDTO"];
+                    };
+                };
+                /** @description MANUAL_ASSET_NOT_FOUND, ASSET_TRANSACTION_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description VALUE_CHANGED_SINCE */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/spaces/{spaceId}/manual-assets/{id}/value-changes/{changeId}": {
         parameters: {
             query?: never;
@@ -5834,6 +6020,69 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["networth.HistoryDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["httpx.ErrorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spaces/{spaceId}/net-worth/recap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monthly net-worth recap
+         * @description One row per calendar month (UTC), newest first: the month's last stored snapshot in the space's current base currency (snapshots in another currency are skipped), and for the current month the live value (`live: true`). Each row has the net worth, the change from the previous listed month (`changeAmount`, `changePct`, null for the oldest month) and the components `cash`, `investments`, `fixedAssets`, `receivables`, `liabilities`, `assets`. Months without any snapshot are not listed; history only starts at the first daily snapshot of the space.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description How many months, 1 to 60 (default 12) */
+                    months?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description Space ID */
+                    spaceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["networth.RecapDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -8647,6 +8896,11 @@ export interface components {
             changeFromPrevious?: components["schemas"]["investments.ValuationChangeDTO"];
             costBasis?: string;
             createdAt?: string;
+            /**
+             * @description EntryMode is what the user typed: NAV, or PNL (then pnlInput holds the typed total PnL and nav is derived).
+             * @enum {string}
+             */
+            entryMode?: "NAV" | "PNL";
             id?: string;
             /** @description IsLatest is true for the newest valuation, the one the investment uses as its current NAV. */
             isLatest?: boolean;
@@ -8655,6 +8909,7 @@ export interface components {
             note?: string;
             /** @description PnL is value − costBasis and PnLPct is PnL / costBasis × 100 (null when the cost is 0): profit since cost, not a yearly rate. */
             pnl?: string;
+            pnlInput?: string;
             pnlPct?: string;
             /** @description Quantity and CostBasis are the position when the valuation was typed. */
             quantity?: string;
@@ -8680,11 +8935,17 @@ export interface components {
              */
             asOf: string;
             /**
-             * @description NAV is the price per unit, as 1534.20 or 1,534.20.
+             * @description NAV is the price per unit, as 1534.20 or 1,534.20. Send exactly one of nav or pnl.
              * @example 1534.20
              */
-            nav: string;
+            nav?: string;
             note?: string;
+            /**
+             * @description PnL is the total profit (or loss, negative) of the position on asOf, as 250000 or -1,250,000.50. The server sets
+             *     value = costBasis + pnl and nav = value / quantity. Send exactly one of nav or pnl.
+             * @example 250000
+             */
+            pnl?: string;
         };
         "investments.WrapperAllocationDTO": {
             /** @description AccountID is null for the unassigned group. */
@@ -8766,6 +9027,8 @@ export interface components {
             sharePct: string;
         };
         "manualassets.AssetDTO": {
+            /** @description CostBasis, UnrealizedGain (currentValue − costBasis) and RealizedGain (the gain of the sales) are set for fixed assets only. */
+            costBasis?: string;
             counterpartyName?: string;
             createdAt?: string;
             /** @example IDR */
@@ -8785,6 +9048,8 @@ export interface components {
             kind?: "FIXED_ASSET" | "RECEIVABLE" | "LIABILITY";
             name?: string;
             note?: string;
+            realizedGain?: string;
+            unrealizedGain?: string;
             updatedAt?: string;
         };
         "manualassets.ListResponse": {
@@ -8797,15 +9062,43 @@ export interface components {
             asset?: components["schemas"]["manualassets.AssetDTO"];
             transaction?: components["schemas"]["transactions.TransactionDTO"];
         };
+        "manualassets.TransactionDTO": {
+            /** @description paid (BUY) or received (SELL) */
+            amount?: string;
+            /** @description CanDelete is true for the transaction behind the asset's newest value change. */
+            canDelete?: boolean;
+            costRemoved?: string;
+            createdAt?: string;
+            id?: string;
+            /** @enum {string} */
+            kind?: "BUY" | "SELL";
+            note?: string;
+            /** @example 2026-12-01 */
+            occurredOn?: string;
+            realizedGain?: string;
+            /** @description ValueSold, CostRemoved and RealizedGain are set for a SELL only. */
+            valueSold?: string;
+        };
+        "manualassets.TransactionListResponse": {
+            /** @example IDR */
+            currency?: string;
+            items?: components["schemas"]["manualassets.TransactionDTO"][];
+        };
+        "manualassets.TransactionResponse": {
+            asset?: components["schemas"]["manualassets.AssetDTO"];
+            transaction?: components["schemas"]["manualassets.TransactionDTO"];
+        };
         "manualassets.ValueChangeDTO": {
-            /** @description CanRevert is true for the newest value change (undo it with DELETE .../value-changes/{id}) and for a settlement entry whose settlement still exists (undo it with the settlement delete). The entry that created the asset can never be reverted. */
+            /** @description AssetTransactionID is the purchase or sale behind a TRANSACTION entry (null once it is deleted). */
+            assetTransactionId?: string;
+            /** @description CanRevert is true for the newest value change (undo it with DELETE .../value-changes/{id}) and for a settlement entry whose settlement still exists (undo it with the settlement delete). The entry that created the asset can never be reverted, and a TRANSACTION entry is undone by deleting its purchase or sale (DELETE .../transactions/{txId}). */
             canRevert?: boolean;
             changedAt?: string;
             id?: string;
             newValue?: string;
             previousValue?: string;
             /** @enum {string} */
-            reason?: "MANUAL" | "SETTLEMENT";
+            reason?: "MANUAL" | "SETTLEMENT" | "TRANSACTION";
             transactionId?: string;
         };
         "manualassets.createRequest": {
@@ -8827,6 +9120,17 @@ export interface components {
             note?: string;
             occurredAt?: string;
             walletId: string;
+        };
+        "manualassets.txRequest": {
+            /** @example 1500 */
+            amount: string;
+            /** @enum {string} */
+            kind: "BUY" | "SELL";
+            note?: string;
+            /** @example 2026-12-01 */
+            occurredOn: string;
+            /** @example 1000 */
+            valueSold?: string;
         };
         "manualassets.updateRequest": {
             counterpartyName?: string;
@@ -8949,6 +9253,31 @@ export interface components {
             unrealizedPl?: string;
             unrealizedPlPct?: string;
         };
+        "networth.MonthDTO": {
+            /**
+             * @description AsOf is the date the month stands for: its last snapshot (or today, for the current month).
+             * @example 2026-10-31
+             */
+            asOf?: string;
+            /** @description Assets is everything owned (debt not subtracted). */
+            assets?: string;
+            cash?: string;
+            /**
+             * @description ChangeAmount and ChangePct compare with the previous month that has data; null for the first month
+             *     (changePct is also null when the previous net worth is 0).
+             */
+            changeAmount?: string;
+            changePct?: string;
+            fixedAssets?: string;
+            investments?: string;
+            liabilities?: string;
+            /** @description the current month, computed now */
+            live?: boolean;
+            /** @example 2026-10 */
+            month?: string;
+            netWorth?: string;
+            receivables?: string;
+        };
         "networth.PointDTO": {
             /** @description Assets is everything owned: cash + investments + fixedAssets + receivables (debt not subtracted). */
             assets?: string;
@@ -8964,6 +9293,16 @@ export interface components {
             live?: boolean;
             netWorth?: string;
             receivables?: string;
+        };
+        "networth.RecapDTO": {
+            /** @example USD */
+            currency?: string;
+            /**
+             * @description FirstMonth is the oldest month listed (history only exists from the first daily snapshot); "" when empty.
+             * @example 2026-03
+             */
+            firstMonth?: string;
+            months?: components["schemas"]["networth.MonthDTO"][];
         };
         "networth.SeriesDTO": {
             /** @description Change is last - first, in money. */

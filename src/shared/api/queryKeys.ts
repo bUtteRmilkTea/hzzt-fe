@@ -31,6 +31,8 @@ export const queryKeys = {
     participants: (id: string) => ['space', spaceId, 'investments', id, 'participants'] as const,
     /** Under `investments()` so every money-moving write refreshes the history too. */
     investmentTrades: (id: string) => ['space', spaceId, 'investments', id, 'trades'] as const,
+    investmentValuations: (id: string) =>
+      ['space', spaceId, 'investments', id, 'valuations'] as const,
     wallets: () => ['space', spaceId, 'wallets'] as const,
     /** A distinct key (still under the `wallets` prefix, so invalidateMoney's plain `wallets()` still catches it). */
     walletsShared: () => ['space', spaceId, 'wallets', 'shared'] as const,
@@ -44,9 +46,12 @@ export const queryKeys = {
     netWorth: () => ['space', spaceId, 'net-worth'] as const,
     netWorthSummary: () => ['space', spaceId, 'net-worth', 'summary'] as const,
     netWorthHistory: (range: string) => ['space', spaceId, 'net-worth', 'history', range] as const,
+    netWorthRecap: (months: number) => ['space', spaceId, 'net-worth', 'recap', months] as const,
     manualAssets: (kind?: string) => ['space', spaceId, 'manual-assets', kind] as const,
     manualAssetsAll: () => ['space', spaceId, 'manual-assets'] as const,
     manualAsset: (id: string) => ['space', spaceId, 'manual-assets', 'one', id] as const,
+    manualAssetTransactions: (id: string) =>
+      ['space', spaceId, 'manual-assets', 'one', id, 'transactions'] as const,
     goal: (id: string) => ['space', spaceId, 'goals', id] as const,
     dashboard: () => ['space', spaceId, 'dashboard'] as const,
     dashboardView: (view: string, params: unknown) =>

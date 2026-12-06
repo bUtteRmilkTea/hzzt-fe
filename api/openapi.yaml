@@ -3218,17 +3218,22 @@ paths:
       tags:
         - investments
     post:
-      description: "Mutual funds only (422 VALUATIONS_NOT_SUPPORTED otherwise) and the
-        owner only (403 OWNER_ONLY). One valuation per `asOf` date: sending the
-        same date again replaces it (200, the old value is logged), so a typo is
-        fixed by sending it again. The newest valuation is copied into the
-        investment (`manualPrice` = nav, `details.navDate` = asOf) so every
-        total keeps working; an older date only adds history.
-        `manualCurrentValue` is never touched (if one is set it still wins). The
-        quantity and cost basis of the position are snapshotted when it is
-        typed, so a later BUY or SELL does not rewrite an earlier month. There
-        is no reminder or job: the age of the NAV is `valuation.navAgeDays` on
-        the investment."
+      description: "Send exactly one of `nav` (price per unit) or `pnl` (the total
+        profit or loss of the position on that date, negative for a loss). With
+        `pnl` the server computes `value` = costBasis + pnl and `nav` = value /
+        quantity (8 places), stores both and remembers what was typed
+        (`entryMode` PNL, `pnlInput`); it needs units (422 PNL_NEEDS_POSITION)
+        and a loss no larger than the cost (422 PNL_EXCEEDS_COST). Mutual funds
+        only (422 VALUATIONS_NOT_SUPPORTED otherwise) and the owner only (403
+        OWNER_ONLY). One valuation per `asOf` date: sending the same date again
+        replaces it (200, the old value is logged), so a typo is fixed by
+        sending it again. The newest valuation is copied into the investment
+        (`manualPrice` = nav, `details.navDate` = asOf) so every total keeps
+        working; an older date only adds history. `manualCurrentValue` is never
+        touched (if one is set it still wins). The quantity and cost basis of
+        the position are snapshotted when it is typed, so a later BUY or SELL
+        does not rewrite an earlier month. There is no reminder or job: the age
+        of the NAV is `valuation.navAgeDays` on the investment."
       parameters:
         - description: Space ID
           in: path
@@ -3288,7 +3293,7 @@ paths:
                 $ref: "#/components/schemas/httpx.ErrorEnvelope"
       security:
         - BearerAuth: []
-      summary: Record the NAV of a mutual fund on a date
+      summary: Record the NAV, or the total PnL, of a mutual fund on a date
       tags:
         - investments
   "/spaces/{spaceId}/investments/{id}/valuations/{valuationId}":
@@ -3895,6 +3900,156 @@ paths:
         value goes back up"
       tags:
         - manual-assets
+  "/spaces/{spaceId}/manual-assets/{id}/transactions":
+    get:
+      description: Newest first. Fixed assets only (422
+        ASSET_TRANSACTION_NOT_SUPPORTED). `canDelete` marks the one transaction
+        that can be deleted now.
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Asset ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/manualassets.TransactionListResponse"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "422":
+          description: ASSET_TRANSACTION_NOT_SUPPORTED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Purchases and sales of a fixed asset
+      tags:
+        - manual-assets
+    post:
+      description: "BUY: `amount` is what was paid; the asset's cost basis and
+        `currentValue` both go up by it. SELL: `amount` is what was received and
+        `valueSold` the part of the current value that leaves (the whole value
+        for a full sale, at most `currentValue`); the cost basis goes down in
+        proportion, and `realizedGain` = amount − the cost that left. Both are
+        written to the value history as a TRANSACTION entry. Purchases and sales
+        count as money put in or taken out (not market change) in the net-worth
+        history. Fixed assets only; `occurredOn` must not be in the future."
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Asset ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/manualassets.txRequest"
+        description: Purchase or sale
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/manualassets.TransactionResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "422":
+          description: ASSET_TRANSACTION_NOT_SUPPORTED, SELL_EXCEEDS_VALUE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Record a purchase or a sale of a fixed asset (no wallet moves)
+      tags:
+        - manual-assets
+  "/spaces/{spaceId}/manual-assets/{id}/transactions/{txId}":
+    delete:
+      description: Value and cost basis go back as they were and the value-history
+        entry is removed. Only the transaction behind the newest value change
+        can be deleted (409 VALUE_CHANGED_SINCE otherwise); see `canDelete`.
+        Answers the asset.
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: Asset ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - description: Transaction ID
+          in: path
+          name: txId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/manualassets.AssetDTO"
+        "404":
+          description: MANUAL_ASSET_NOT_FOUND, ASSET_TRANSACTION_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "409":
+          description: VALUE_CHANGED_SINCE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Undo a purchase or sale of a fixed asset
+      tags:
+        - manual-assets
   "/spaces/{spaceId}/manual-assets/{id}/value-changes/{changeId}":
     delete:
       description: "Sets the value back to the entry's previous value, removes the
@@ -4080,6 +4235,52 @@ paths:
       security:
         - BearerAuth: []
       summary: Net-worth history for a range
+      tags:
+        - net-worth
+  "/spaces/{spaceId}/net-worth/recap":
+    get:
+      description: "One row per calendar month (UTC), newest first: the month's last
+        stored snapshot in the space's current base currency (snapshots in
+        another currency are skipped), and for the current month the live value
+        (`live: true`). Each row has the net worth, the change from the previous
+        listed month (`changeAmount`, `changePct`, null for the oldest month)
+        and the components `cash`, `investments`, `fixedAssets`, `receivables`,
+        `liabilities`, `assets`. Months without any snapshot are not listed;
+        history only starts at the first daily snapshot of the space."
+      parameters:
+        - description: Space ID
+          in: path
+          name: spaceId
+          required: true
+          schema:
+            type: string
+        - description: How many months, 1 to 60 (default 12)
+          in: query
+          name: months
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/networth.RecapDTO"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/httpx.ErrorEnvelope"
+      security:
+        - BearerAuth: []
+      summary: Monthly net-worth recap
       tags:
         - net-worth
   "/spaces/{spaceId}/net-worth/summary":
@@ -7284,6 +7485,13 @@ components:
           type: string
         createdAt:
           type: string
+        entryMode:
+          description: "EntryMode is what the user typed: NAV, or PNL (then pnlInput holds
+            the typed total PnL and nav is derived)."
+          enum:
+            - NAV
+            - PNL
+          type: string
         id:
           type: string
         isLatest:
@@ -7298,6 +7506,8 @@ components:
         pnl:
           description: "PnL is value − costBasis and PnLPct is PnL / costBasis × 100 (null
             when the cost is 0): profit since cost, not a yearly rate."
+          type: string
+        pnlInput:
           type: string
         pnlPct:
           type: string
@@ -7337,14 +7547,22 @@ components:
           example: 2026-10-31
           type: string
         nav:
-          description: NAV is the price per unit, as 1534.20 or 1,534.20.
+          description: NAV is the price per unit, as 1534.20 or 1,534.20. Send exactly one
+            of nav or pnl.
           example: "1534.20"
           type: string
         note:
           type: string
+        pnl:
+          description: >-
+            PnL is the total profit (or loss, negative) of the position on asOf,
+            as 250000 or -1,250,000.50. The server sets
+
+            value = costBasis + pnl and nav = value / quantity. Send exactly one of nav or pnl.
+          example: "250000"
+          type: string
       required:
         - asOf
-        - nav
       type: object
     investments.WrapperAllocationDTO:
       properties:
@@ -7462,6 +7680,10 @@ components:
       type: object
     manualassets.AssetDTO:
       properties:
+        costBasis:
+          description: CostBasis, UnrealizedGain (currentValue − costBasis) and
+            RealizedGain (the gain of the sales) are set for fixed assets only.
+          type: string
         counterpartyName:
           type: string
         createdAt:
@@ -7496,6 +7718,10 @@ components:
           type: string
         note:
           type: string
+        realizedGain:
+          type: string
+        unrealizedGain:
+          type: string
         updatedAt:
           type: string
       type: object
@@ -7517,13 +7743,67 @@ components:
         transaction:
           $ref: "#/components/schemas/transactions.TransactionDTO"
       type: object
+    manualassets.TransactionDTO:
+      properties:
+        amount:
+          description: paid (BUY) or received (SELL)
+          type: string
+        canDelete:
+          description: CanDelete is true for the transaction behind the asset's newest
+            value change.
+          type: boolean
+        costRemoved:
+          type: string
+        createdAt:
+          type: string
+        id:
+          type: string
+        kind:
+          enum:
+            - BUY
+            - SELL
+          type: string
+        note:
+          type: string
+        occurredOn:
+          example: 2026-12-01
+          type: string
+        realizedGain:
+          type: string
+        valueSold:
+          description: ValueSold, CostRemoved and RealizedGain are set for a SELL only.
+          type: string
+      type: object
+    manualassets.TransactionListResponse:
+      properties:
+        currency:
+          example: IDR
+          type: string
+        items:
+          items:
+            $ref: "#/components/schemas/manualassets.TransactionDTO"
+          type: array
+      type: object
+    manualassets.TransactionResponse:
+      properties:
+        asset:
+          $ref: "#/components/schemas/manualassets.AssetDTO"
+        transaction:
+          $ref: "#/components/schemas/manualassets.TransactionDTO"
+      type: object
     manualassets.ValueChangeDTO:
       properties:
+        assetTransactionId:
+          description: AssetTransactionID is the purchase or sale behind a TRANSACTION
+            entry (null once it is deleted).
+          type: string
         canRevert:
           description: CanRevert is true for the newest value change (undo it with DELETE
             .../value-changes/{id}) and for a settlement entry whose settlement
             still exists (undo it with the settlement delete). The entry that
-            created the asset can never be reverted.
+            created the asset can never be reverted, and a TRANSACTION entry is
+            undone by deleting its purchase or sale (DELETE
+            .../transactions/{txId}).
           type: boolean
         changedAt:
           type: string
@@ -7537,6 +7817,7 @@ components:
           enum:
             - MANUAL
             - SETTLEMENT
+            - TRANSACTION
           type: string
         transactionId:
           type: string
@@ -7592,6 +7873,31 @@ components:
       required:
         - amount
         - walletId
+      type: object
+    manualassets.txRequest:
+      properties:
+        amount:
+          example: "1500"
+          type: string
+        kind:
+          enum:
+            - BUY
+            - SELL
+          type: string
+        note:
+          maxLength: 2000
+          type: string
+        occurredOn:
+          example: 2026-12-01
+          maxLength: 10
+          type: string
+        valueSold:
+          example: "1000"
+          type: string
+      required:
+        - amount
+        - kind
+        - occurredOn
       type: object
     manualassets.updateRequest:
       properties:
@@ -7822,6 +8128,44 @@ components:
         unrealizedPlPct:
           type: string
       type: object
+    networth.MonthDTO:
+      properties:
+        asOf:
+          description: "AsOf is the date the month stands for: its last snapshot (or
+            today, for the current month)."
+          example: 2026-10-31
+          type: string
+        assets:
+          description: Assets is everything owned (debt not subtracted).
+          type: string
+        cash:
+          type: string
+        changeAmount:
+          description: >-
+            ChangeAmount and ChangePct compare with the previous month that has
+            data; null for the first month
+
+            (changePct is also null when the previous net worth is 0).
+          type: string
+        changePct:
+          type: string
+        fixedAssets:
+          type: string
+        investments:
+          type: string
+        liabilities:
+          type: string
+        live:
+          description: the current month, computed now
+          type: boolean
+        month:
+          example: 2026-10
+          type: string
+        netWorth:
+          type: string
+        receivables:
+          type: string
+      type: object
     networth.PointDTO:
       properties:
         assets:
@@ -7850,6 +8194,21 @@ components:
           type: string
         receivables:
           type: string
+      type: object
+    networth.RecapDTO:
+      properties:
+        currency:
+          example: USD
+          type: string
+        firstMonth:
+          description: FirstMonth is the oldest month listed (history only exists from the
+            first daily snapshot); "" when empty.
+          example: 2026-03
+          type: string
+        months:
+          items:
+            $ref: "#/components/schemas/networth.MonthDTO"
+          type: array
       type: object
     networth.SeriesDTO:
       properties:

@@ -39,6 +39,10 @@ import { Route as AuthedSSpaceIdHistoryFiltersRouteImport } from './routes/_auth
 import { Route as AuthedSSpaceIdInvestmentAccountsIndexRouteImport } from './routes/_authed/s/$spaceId/investment-accounts/index'
 import { Route as AuthedSSpaceIdInvestmentsIndexRouteImport } from './routes/_authed/s/$spaceId/investments/index'
 import { Route as AuthedSSpaceIdInvestmentsNewRouteImport } from './routes/_authed/s/$spaceId/investments/new'
+import { Route as AuthedSSpaceIdRecapIndexRouteImport } from './routes/_authed/s/$spaceId/recap/index'
+import { Route as AuthedSSpaceIdRecurringIndexRouteImport } from './routes/_authed/s/$spaceId/recurring/index'
+import { Route as AuthedSSpaceIdRecurringIdRouteImport } from './routes/_authed/s/$spaceId/recurring/$id'
+import { Route as AuthedSSpaceIdRecurringNewRouteImport } from './routes/_authed/s/$spaceId/recurring/new'
 import { Route as AuthedSSpaceIdTransactionsIdRouteImport } from './routes/_authed/s/$spaceId/transactions/$id'
 import { Route as AuthedSSpaceIdTransactionsNewRouteImport } from './routes/_authed/s/$spaceId/transactions/new'
 import { Route as AuthedSSpaceIdWalletsIndexRouteImport } from './routes/_authed/s/$spaceId/wallets/index'
@@ -210,6 +214,30 @@ const AuthedSSpaceIdInvestmentsNewRoute =
     path: '/investments/new',
     getParentRoute: () => AuthedSSpaceIdRouteRoute,
   } as any)
+const AuthedSSpaceIdRecapIndexRoute =
+  AuthedSSpaceIdRecapIndexRouteImport.update({
+    id: '/recap/',
+    path: '/recap/',
+    getParentRoute: () => AuthedSSpaceIdRouteRoute,
+  } as any)
+const AuthedSSpaceIdRecurringIndexRoute =
+  AuthedSSpaceIdRecurringIndexRouteImport.update({
+    id: '/recurring/',
+    path: '/recurring/',
+    getParentRoute: () => AuthedSSpaceIdRouteRoute,
+  } as any)
+const AuthedSSpaceIdRecurringIdRoute =
+  AuthedSSpaceIdRecurringIdRouteImport.update({
+    id: '/recurring/$id',
+    path: '/recurring/$id',
+    getParentRoute: () => AuthedSSpaceIdRouteRoute,
+  } as any)
+const AuthedSSpaceIdRecurringNewRoute =
+  AuthedSSpaceIdRecurringNewRouteImport.update({
+    id: '/recurring/new',
+    path: '/recurring/new',
+    getParentRoute: () => AuthedSSpaceIdRouteRoute,
+  } as any)
 const AuthedSSpaceIdTransactionsIdRoute =
   AuthedSSpaceIdTransactionsIdRouteImport.update({
     id: '/transactions/$id',
@@ -314,12 +342,16 @@ export interface FileRoutesByFullPath {
   '/s/$spaceId/goals/new': typeof AuthedSSpaceIdGoalsNewRoute
   '/s/$spaceId/history/filters': typeof AuthedSSpaceIdHistoryFiltersRoute
   '/s/$spaceId/investments/new': typeof AuthedSSpaceIdInvestmentsNewRoute
+  '/s/$spaceId/recurring/$id': typeof AuthedSSpaceIdRecurringIdRoute
+  '/s/$spaceId/recurring/new': typeof AuthedSSpaceIdRecurringNewRoute
   '/s/$spaceId/transactions/$id': typeof AuthedSSpaceIdTransactionsIdRoute
   '/s/$spaceId/transactions/new': typeof AuthedSSpaceIdTransactionsNewRoute
   '/s/$spaceId/assets/': typeof AuthedSSpaceIdAssetsIndexRoute
   '/s/$spaceId/goals/': typeof AuthedSSpaceIdGoalsIndexRoute
   '/s/$spaceId/investment-accounts/': typeof AuthedSSpaceIdInvestmentAccountsIndexRoute
   '/s/$spaceId/investments/': typeof AuthedSSpaceIdInvestmentsIndexRoute
+  '/s/$spaceId/recap/': typeof AuthedSSpaceIdRecapIndexRoute
+  '/s/$spaceId/recurring/': typeof AuthedSSpaceIdRecurringIndexRoute
   '/s/$spaceId/wallets/': typeof AuthedSSpaceIdWalletsIndexRoute
   '/s/$spaceId/assets/$id/edit': typeof AuthedSSpaceIdAssetsIdEditRoute
   '/s/$spaceId/investment-accounts/$id/sharing': typeof AuthedSSpaceIdInvestmentAccountsIdSharingRoute
@@ -356,12 +388,16 @@ export interface FileRoutesByTo {
   '/s/$spaceId/goals/new': typeof AuthedSSpaceIdGoalsNewRoute
   '/s/$spaceId/history/filters': typeof AuthedSSpaceIdHistoryFiltersRoute
   '/s/$spaceId/investments/new': typeof AuthedSSpaceIdInvestmentsNewRoute
+  '/s/$spaceId/recurring/$id': typeof AuthedSSpaceIdRecurringIdRoute
+  '/s/$spaceId/recurring/new': typeof AuthedSSpaceIdRecurringNewRoute
   '/s/$spaceId/transactions/$id': typeof AuthedSSpaceIdTransactionsIdRoute
   '/s/$spaceId/transactions/new': typeof AuthedSSpaceIdTransactionsNewRoute
   '/s/$spaceId/assets': typeof AuthedSSpaceIdAssetsIndexRoute
   '/s/$spaceId/goals': typeof AuthedSSpaceIdGoalsIndexRoute
   '/s/$spaceId/investment-accounts': typeof AuthedSSpaceIdInvestmentAccountsIndexRoute
   '/s/$spaceId/investments': typeof AuthedSSpaceIdInvestmentsIndexRoute
+  '/s/$spaceId/recap': typeof AuthedSSpaceIdRecapIndexRoute
+  '/s/$spaceId/recurring': typeof AuthedSSpaceIdRecurringIndexRoute
   '/s/$spaceId/wallets': typeof AuthedSSpaceIdWalletsIndexRoute
   '/s/$spaceId/assets/$id/edit': typeof AuthedSSpaceIdAssetsIdEditRoute
   '/s/$spaceId/investment-accounts/$id/sharing': typeof AuthedSSpaceIdInvestmentAccountsIdSharingRoute
@@ -402,12 +438,16 @@ export interface FileRoutesById {
   '/_authed/s/$spaceId/goals/new': typeof AuthedSSpaceIdGoalsNewRoute
   '/_authed/s/$spaceId/history/filters': typeof AuthedSSpaceIdHistoryFiltersRoute
   '/_authed/s/$spaceId/investments/new': typeof AuthedSSpaceIdInvestmentsNewRoute
+  '/_authed/s/$spaceId/recurring/$id': typeof AuthedSSpaceIdRecurringIdRoute
+  '/_authed/s/$spaceId/recurring/new': typeof AuthedSSpaceIdRecurringNewRoute
   '/_authed/s/$spaceId/transactions/$id': typeof AuthedSSpaceIdTransactionsIdRoute
   '/_authed/s/$spaceId/transactions/new': typeof AuthedSSpaceIdTransactionsNewRoute
   '/_authed/s/$spaceId/assets/': typeof AuthedSSpaceIdAssetsIndexRoute
   '/_authed/s/$spaceId/goals/': typeof AuthedSSpaceIdGoalsIndexRoute
   '/_authed/s/$spaceId/investment-accounts/': typeof AuthedSSpaceIdInvestmentAccountsIndexRoute
   '/_authed/s/$spaceId/investments/': typeof AuthedSSpaceIdInvestmentsIndexRoute
+  '/_authed/s/$spaceId/recap/': typeof AuthedSSpaceIdRecapIndexRoute
+  '/_authed/s/$spaceId/recurring/': typeof AuthedSSpaceIdRecurringIndexRoute
   '/_authed/s/$spaceId/wallets/': typeof AuthedSSpaceIdWalletsIndexRoute
   '/_authed/s/$spaceId/assets/$id/edit': typeof AuthedSSpaceIdAssetsIdEditRoute
   '/_authed/s/$spaceId/investment-accounts/$id/sharing': typeof AuthedSSpaceIdInvestmentAccountsIdSharingRoute
@@ -447,12 +487,16 @@ export interface FileRouteTypes {
     | '/s/$spaceId/goals/new'
     | '/s/$spaceId/history/filters'
     | '/s/$spaceId/investments/new'
+    | '/s/$spaceId/recurring/$id'
+    | '/s/$spaceId/recurring/new'
     | '/s/$spaceId/transactions/$id'
     | '/s/$spaceId/transactions/new'
     | '/s/$spaceId/assets/'
     | '/s/$spaceId/goals/'
     | '/s/$spaceId/investment-accounts/'
     | '/s/$spaceId/investments/'
+    | '/s/$spaceId/recap/'
+    | '/s/$spaceId/recurring/'
     | '/s/$spaceId/wallets/'
     | '/s/$spaceId/assets/$id/edit'
     | '/s/$spaceId/investment-accounts/$id/sharing'
@@ -489,12 +533,16 @@ export interface FileRouteTypes {
     | '/s/$spaceId/goals/new'
     | '/s/$spaceId/history/filters'
     | '/s/$spaceId/investments/new'
+    | '/s/$spaceId/recurring/$id'
+    | '/s/$spaceId/recurring/new'
     | '/s/$spaceId/transactions/$id'
     | '/s/$spaceId/transactions/new'
     | '/s/$spaceId/assets'
     | '/s/$spaceId/goals'
     | '/s/$spaceId/investment-accounts'
     | '/s/$spaceId/investments'
+    | '/s/$spaceId/recap'
+    | '/s/$spaceId/recurring'
     | '/s/$spaceId/wallets'
     | '/s/$spaceId/assets/$id/edit'
     | '/s/$spaceId/investment-accounts/$id/sharing'
@@ -534,12 +582,16 @@ export interface FileRouteTypes {
     | '/_authed/s/$spaceId/goals/new'
     | '/_authed/s/$spaceId/history/filters'
     | '/_authed/s/$spaceId/investments/new'
+    | '/_authed/s/$spaceId/recurring/$id'
+    | '/_authed/s/$spaceId/recurring/new'
     | '/_authed/s/$spaceId/transactions/$id'
     | '/_authed/s/$spaceId/transactions/new'
     | '/_authed/s/$spaceId/assets/'
     | '/_authed/s/$spaceId/goals/'
     | '/_authed/s/$spaceId/investment-accounts/'
     | '/_authed/s/$spaceId/investments/'
+    | '/_authed/s/$spaceId/recap/'
+    | '/_authed/s/$spaceId/recurring/'
     | '/_authed/s/$spaceId/wallets/'
     | '/_authed/s/$spaceId/assets/$id/edit'
     | '/_authed/s/$spaceId/investment-accounts/$id/sharing'
@@ -771,6 +823,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSSpaceIdInvestmentsNewRouteImport
       parentRoute: typeof AuthedSSpaceIdRouteRoute
     }
+    '/_authed/s/$spaceId/recap/': {
+      id: '/_authed/s/$spaceId/recap/'
+      path: '/recap'
+      fullPath: '/s/$spaceId/recap/'
+      preLoaderRoute: typeof AuthedSSpaceIdRecapIndexRouteImport
+      parentRoute: typeof AuthedSSpaceIdRouteRoute
+    }
+    '/_authed/s/$spaceId/recurring/': {
+      id: '/_authed/s/$spaceId/recurring/'
+      path: '/recurring'
+      fullPath: '/s/$spaceId/recurring/'
+      preLoaderRoute: typeof AuthedSSpaceIdRecurringIndexRouteImport
+      parentRoute: typeof AuthedSSpaceIdRouteRoute
+    }
+    '/_authed/s/$spaceId/recurring/$id': {
+      id: '/_authed/s/$spaceId/recurring/$id'
+      path: '/recurring/$id'
+      fullPath: '/s/$spaceId/recurring/$id'
+      preLoaderRoute: typeof AuthedSSpaceIdRecurringIdRouteImport
+      parentRoute: typeof AuthedSSpaceIdRouteRoute
+    }
+    '/_authed/s/$spaceId/recurring/new': {
+      id: '/_authed/s/$spaceId/recurring/new'
+      path: '/recurring/new'
+      fullPath: '/s/$spaceId/recurring/new'
+      preLoaderRoute: typeof AuthedSSpaceIdRecurringNewRouteImport
+      parentRoute: typeof AuthedSSpaceIdRouteRoute
+    }
     '/_authed/s/$spaceId/transactions/$id': {
       id: '/_authed/s/$spaceId/transactions/$id'
       path: '/transactions/$id'
@@ -887,12 +967,16 @@ interface AuthedSSpaceIdRouteRouteChildren {
   AuthedSSpaceIdGoalsIdRoute: typeof AuthedSSpaceIdGoalsIdRoute
   AuthedSSpaceIdGoalsNewRoute: typeof AuthedSSpaceIdGoalsNewRoute
   AuthedSSpaceIdInvestmentsNewRoute: typeof AuthedSSpaceIdInvestmentsNewRoute
+  AuthedSSpaceIdRecurringIdRoute: typeof AuthedSSpaceIdRecurringIdRoute
+  AuthedSSpaceIdRecurringNewRoute: typeof AuthedSSpaceIdRecurringNewRoute
   AuthedSSpaceIdTransactionsIdRoute: typeof AuthedSSpaceIdTransactionsIdRoute
   AuthedSSpaceIdTransactionsNewRoute: typeof AuthedSSpaceIdTransactionsNewRoute
   AuthedSSpaceIdAssetsIndexRoute: typeof AuthedSSpaceIdAssetsIndexRoute
   AuthedSSpaceIdGoalsIndexRoute: typeof AuthedSSpaceIdGoalsIndexRoute
   AuthedSSpaceIdInvestmentAccountsIndexRoute: typeof AuthedSSpaceIdInvestmentAccountsIndexRoute
   AuthedSSpaceIdInvestmentsIndexRoute: typeof AuthedSSpaceIdInvestmentsIndexRoute
+  AuthedSSpaceIdRecapIndexRoute: typeof AuthedSSpaceIdRecapIndexRoute
+  AuthedSSpaceIdRecurringIndexRoute: typeof AuthedSSpaceIdRecurringIndexRoute
   AuthedSSpaceIdWalletsIndexRoute: typeof AuthedSSpaceIdWalletsIndexRoute
   AuthedSSpaceIdAssetsIdEditRoute: typeof AuthedSSpaceIdAssetsIdEditRoute
   AuthedSSpaceIdInvestmentAccountsIdSharingRoute: typeof AuthedSSpaceIdInvestmentAccountsIdSharingRoute
@@ -914,6 +998,8 @@ const AuthedSSpaceIdRouteRouteChildren: AuthedSSpaceIdRouteRouteChildren = {
   AuthedSSpaceIdGoalsIdRoute: AuthedSSpaceIdGoalsIdRoute,
   AuthedSSpaceIdGoalsNewRoute: AuthedSSpaceIdGoalsNewRoute,
   AuthedSSpaceIdInvestmentsNewRoute: AuthedSSpaceIdInvestmentsNewRoute,
+  AuthedSSpaceIdRecurringIdRoute: AuthedSSpaceIdRecurringIdRoute,
+  AuthedSSpaceIdRecurringNewRoute: AuthedSSpaceIdRecurringNewRoute,
   AuthedSSpaceIdTransactionsIdRoute: AuthedSSpaceIdTransactionsIdRoute,
   AuthedSSpaceIdTransactionsNewRoute: AuthedSSpaceIdTransactionsNewRoute,
   AuthedSSpaceIdAssetsIndexRoute: AuthedSSpaceIdAssetsIndexRoute,
@@ -921,6 +1007,8 @@ const AuthedSSpaceIdRouteRouteChildren: AuthedSSpaceIdRouteRouteChildren = {
   AuthedSSpaceIdInvestmentAccountsIndexRoute:
     AuthedSSpaceIdInvestmentAccountsIndexRoute,
   AuthedSSpaceIdInvestmentsIndexRoute: AuthedSSpaceIdInvestmentsIndexRoute,
+  AuthedSSpaceIdRecapIndexRoute: AuthedSSpaceIdRecapIndexRoute,
+  AuthedSSpaceIdRecurringIndexRoute: AuthedSSpaceIdRecurringIndexRoute,
   AuthedSSpaceIdWalletsIndexRoute: AuthedSSpaceIdWalletsIndexRoute,
   AuthedSSpaceIdAssetsIdEditRoute: AuthedSSpaceIdAssetsIdEditRoute,
   AuthedSSpaceIdInvestmentAccountsIdSharingRoute:

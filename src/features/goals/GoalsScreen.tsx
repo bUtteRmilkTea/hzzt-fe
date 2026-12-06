@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { ChevronDown, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useSpace } from '@/app/providers/SpaceProvider'
+import { AddTile } from '@/shared/ui/AddTile'
 import { Amount } from '@/shared/ui/Amount'
 import { Button } from '@/shared/ui/Button'
 import { cardClass, cardInteractive } from '@/shared/ui/Card'
@@ -29,7 +30,7 @@ export function GoalCard({ goal: g, spaceId }: { goal: GoalDTO; spaceId: string 
     <Link
       to="/s/$spaceId/goals/$id"
       params={{ spaceId, id: g.id as string }}
-      className={cn(cardClass, cardInteractive, 'flex items-center gap-3')}
+      className={cn(cardClass, cardInteractive, 'flex h-full items-center gap-3')}
     >
       <ProgressRing
         pct={g.progressPct}
@@ -67,9 +68,18 @@ export function GoalCard({ goal: g, spaceId }: { goal: GoalDTO; spaceId: string 
   )
 }
 
-const GRID = 'grid grid-cols-1 items-start gap-3 sm:grid-cols-2 xl:grid-cols-3'
+const GRID = 'grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4'
 
-function GoalGrid({ goals, spaceId }: { goals: readonly GoalDTO[]; spaceId: string }) {
+function GoalGrid({
+  goals,
+  spaceId,
+  trailing,
+}: {
+  goals: readonly GoalDTO[]
+  spaceId: string
+  /** A last grid cell, after every goal. */
+  trailing?: ReactNode
+}) {
   return (
     <ul className={GRID} data-testid="goals-grid">
       {goals.map((g, i) => (
@@ -77,6 +87,7 @@ function GoalGrid({ goals, spaceId }: { goals: readonly GoalDTO[]; spaceId: stri
           <GoalCard goal={g} spaceId={spaceId} />
         </li>
       ))}
+      {trailing ? <li className="max-w-xl">{trailing}</li> : null}
     </ul>
   )
 }
@@ -112,18 +123,7 @@ export function GoalsScreen() {
   const goals = useGoals(space.id)
   return (
     <Page>
-      <PageHeader
-        title="Goals"
-        backToSettings
-        action={
-          <Button size="sm" asChild>
-            <Link to="/s/$spaceId/goals/new" params={{ spaceId: space.id }}>
-              <Plus aria-hidden className="size-4" />
-              Add goal
-            </Link>
-          </Button>
-        }
-      />
+      <PageHeader title="Goals" />
       {goals.isPending ? (
         <div className={GRID} aria-busy="true">
           <Skeleton className="h-[4.5rem]" />
@@ -150,7 +150,19 @@ export function GoalsScreen() {
       ) : (
         <>
           <WarningsStrip warnings={goals.data.flatMap((g) => g.warnings ?? [])} />
-          <GoalGrid goals={goals.data.filter((g) => !g.achievedAt)} spaceId={space.id} />
+          <GoalGrid
+            goals={goals.data.filter((g) => !g.achievedAt)}
+            spaceId={space.id}
+            trailing={
+              // A blank, dashed card that is always the last one.
+              <AddTile asChild className="h-full min-h-24 rounded-lg">
+                <Link to="/s/$spaceId/goals/new" params={{ spaceId: space.id }}>
+                  <Plus aria-hidden className="size-5" />
+                  Add goal
+                </Link>
+              </AddTile>
+            }
+          />
           <AchievedSection goals={goals.data.filter((g) => g.achievedAt)} spaceId={space.id} />
         </>
       )}

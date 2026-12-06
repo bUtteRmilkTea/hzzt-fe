@@ -11,12 +11,16 @@ import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { Page } from '@/shared/ui/Page'
 import { PageHeader } from '@/shared/ui/PageHeader'
+import { SheetShell } from '@/shared/ui/SheetShell'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { useToast } from '@/shared/ui/Toast'
 import { AssetForm } from './AssetForm'
+import { AssetTransactionSheet } from './AssetTransactionSheet'
+import { AssetTransactions } from './AssetTransactions'
 import { useDeleteAsset, useDeleteSettlement, useManualAsset, useRevertValueChange } from './hooks'
 import { type AssetKind, kindMeta } from './kinds'
 import { SettleSheet } from './SettleSheet'
+import type { TxKind } from './transactions'
 
 type HistoryEntry = NonNullable<
   NonNullable<ReturnType<typeof useManualAsset>['data']>['history']
@@ -30,6 +34,7 @@ export function AssetDetailScreen() {
   const asset = useManualAsset(space.id, id)
   const remove = useDeleteAsset(space.id, id)
   const [settling, setSettling] = useState(false)
+  const [txKind, setTxKind] = useState<TxKind | null>(null)
   const revert = useRevertValueChange(space.id, id)
   const deleteSettlement = useDeleteSettlement(space.id, id)
   const [confirm, setConfirm] = useState(false)
@@ -93,10 +98,40 @@ export function AssetDetailScreen() {
               </p>
             ) : null}
             {a.note ? <p className="mt-2 text-sm">{a.note}</p> : null}
+            {a.kind === 'FIXED_ASSET' && a.costBasis !== undefined ? (
+              <div className="mt-2 flex flex-col text-sm" data-testid="asset-gains">
+                <p className="flex justify-between gap-3 py-1">
+                  <span className="text-label-secondary">Cost</span>
+                  <Amount value={toMoneyString(a.costBasis)} currency={currency} />
+                </p>
+                <p className="flex justify-between gap-3 py-1">
+                  <span className="text-label-secondary">Unrealised gain</span>
+                  <Amount
+                    value={toMoneyString(a.unrealizedGain)}
+                    currency={currency}
+                    tone="auto"
+                    signDisplay="always"
+                  />
+                </p>
+                {toMoneyString(a.realizedGain) !== '0' &&
+                toMoneyString(a.realizedGain) !== '0.00' ? (
+                  <p className="flex justify-between gap-3 py-1">
+                    <span className="text-label-secondary">Realised gain (sales)</span>
+                    <Amount
+                      value={toMoneyString(a.realizedGain)}
+                      currency={currency}
+                      tone="auto"
+                      signDisplay="always"
+                    />
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
             {hasHistory ? null : (
               <p className="mt-2 text-sm text-label-secondary">No changes yet.</p>
             )}
           </Card>
+          {a.kind === 'FIXED_ASSET' ? <AssetTransactions assetId={id} currency={currency} /> : null}
 
           <div className="flex flex-col gap-3">
             {meta.settles ? (
@@ -106,6 +141,21 @@ export function AssetDetailScreen() {
               >
                 {meta.settleLabel}
               </Button>
+            ) : null}
+            {a.kind === 'FIXED_ASSET' ? (
+              <div className="flex gap-3" data-testid="asset-tx-actions">
+                <Button className="flex-1" onClick={() => setTxKind('BUY')}>
+                  Record purchase
+                </Button>
+                <Button
+                  variant="secondary"
+                  className="flex-1"
+                  disabled={toMoneyString(a.currentValue) === '0'}
+                  onClick={() => setTxKind('SELL')}
+                >
+                  Record sale
+                </Button>
+              </div>
             ) : null}
             <div className="flex gap-3">
               <Button variant="secondary" className="flex-1" asChild>
@@ -129,7 +179,7 @@ export function AssetDetailScreen() {
             <h2 id="hist" className="text-lg font-medium">
               History
             </h2>
-            <ul className="divide-y divide-border rounded-lg border border-border bg-surface-1">
+            <ul className="divide-y divide-border rounded-lg bg-surface-1 shadow-card">
               {(a.history ?? []).map((h) => (
                 <li
                   key={h.id ?? `${h.changedAt}-${h.newValue}`}
@@ -137,7 +187,11 @@ export function AssetDetailScreen() {
                 >
                   <span>
                     <span className="block font-medium">
-                      {h.reason === 'SETTLEMENT' ? 'Settlement' : 'Updated'}
+                      {h.reason === 'SETTLEMENT'
+                        ? 'Settlement'
+                        : h.reason === 'TRANSACTION'
+                          ? 'Purchase or sale'
+                          : 'Updated'}
                     </span>
                     <span className="text-label-secondary">
                       {h.changedAt ? format(new Date(h.changedAt), 'd MMM yyyy') : ''}
@@ -210,6 +264,9 @@ export function AssetDetailScreen() {
       />
 
       {settling ? <SettleSheet asset={a} onClose={() => setSettling(false)} /> : null}
+      {txKind ? (
+        <AssetTransactionSheet asset={a} initialKind={txKind} onClose={() => setTxKind(null)} />
+      ) : null}
 
       <ConfirmDialog
         open={confirm}
@@ -261,11 +318,19 @@ export function EditAssetScreen() {
   )
 }
 
+/** Add asset opens as the right-side modal drawer (a bottom sheet on a phone), over the Assets page. */
 export function NewAssetScreen({ kind }: { kind: AssetKind }) {
+  const { space } = useSpace()
+  const navigate = useNavigate()
   return (
-    <Page width="wide" gap={8}>
-      <PageHeader title={kindMeta(kind).addLabel} />
-      <AssetForm kind={kind} />
-    </Page>
+    <SheetShell
+      open
+      onOpenChange={(o) =>
+        !o && void navigate({ to: '/s/$spaceId/assets', params: { spaceId: space.id } })
+      }
+      title={kindMeta(kind).addLabel}
+    >
+      <AssetForm kind={kind} inSheet />
+    </SheetShell>
   )
 }

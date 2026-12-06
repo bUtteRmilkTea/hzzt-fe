@@ -73,30 +73,35 @@ describe('history list', () => {
     const headers = within(list).getAllByRole('heading', { level: 2 })
     expect(headers[0]?.closest('div')).toHaveTextContent('In IDR 1,000,000')
     expect(headers[0]?.closest('div')).toHaveTextContent('Out IDR 50,000')
-    expect(headers[1]?.closest('div')).not.toHaveTextContent('In IDR')
+    // Every day header shows both totals, even when one is zero.
+    expect(headers[1]?.closest('div')).toHaveTextContent('In IDR 0')
+    expect(headers[1]?.closest('div')).toHaveTextContent('Out IDR 25,000')
     expect(within(list).getByText('Lunch')).toBeInTheDocument()
     expect(within(list).getAllByText('-IDR 50,000')).toHaveLength(2)
   })
 
-  it('renders only a window of 500 transactions, each row at a fixed height (no layout shift)', async () => {
+  it('renders only a window of 500 transactions, one card per day at a fixed height (no layout shift)', async () => {
+    // 100 days of 5 transactions: the list is windowed by day cards.
     const many = Array.from({ length: 500 }, (_, i) =>
       txn({
         id: `t-${i}`,
         title: `Item ${i}`,
-        occurredAt: new Date(2026, 10, 18, 12, 0, 0 - i).toISOString(),
+        occurredAt: new Date(2026, 9, 28 - Math.floor(i / 5), 12, 0, 0 - (i % 5)).toISOString(),
       }),
     )
     server.use(http.get(T, () => HttpResponse.json({ items: many })))
     renderApp('/s/s-1/history')
     const list = await screen.findByRole('list', { name: 'Transactions' })
     await screen.findByText('Item 0')
-    const rendered = within(list).getAllByRole('listitem')
-    expect(rendered.length).toBeLessThan(60) // not 500
-    expect(rendered.length).toBeGreaterThan(5)
-    // Every row has an explicit height, so loading more pages cannot move what is on screen.
-    for (const li of rendered) expect(li.style.height).toMatch(/^\d+px$/)
-    // The scroll area is sized for all 500 rows + the day header up front.
-    expect(Number.parseInt(list.style.height, 10)).toBeGreaterThanOrEqual(500 * 49)
+    const cards = list.querySelectorAll(':scope > li')
+    expect(cards.length).toBeLessThan(30) // not 100 days
+    expect(cards.length).toBeGreaterThan(2)
+    // Every card has an explicit height, so loading more pages cannot move what is on screen.
+    for (const li of cards) expect((li as HTMLElement).style.height).toMatch(/^\d+px$/)
+    // One rounded section per date.
+    expect(list.querySelectorAll(':scope > li > section').length).toBe(cards.length)
+    // The scroll area is sized for every day up front: 100 cards of header + 5 rows.
+    expect(Number.parseInt(list.style.height, 10)).toBeGreaterThanOrEqual(100 * 5 * 68)
   })
 
   it('loads the next page by cursor as the end of the loaded rows comes into view', async () => {
@@ -438,7 +443,7 @@ describe('add a transaction', () => {
     // seeded the row is inserted at the top. Assert the confirmed state arrives and is unmarked.
     await waitFor(() => expect(saved).toBe(true))
     await waitFor(() => expect(document.querySelector('[data-pending]')).not.toBeInTheDocument())
-    expect(await screen.findByText('Expense', { exact: false })).toBeInTheDocument()
+    expect(await screen.findByTestId('row-wallet')).toHaveTextContent('Cash')
   })
 
   it('inserts the pending row at the top of an existing list, and rolls it back with a toast on failure', async () => {

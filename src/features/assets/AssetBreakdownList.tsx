@@ -169,7 +169,7 @@ function GroupBlock({
 /**
  * The rows inside one section of the Assets page: optional sub-groups (a wallet type, a broker)
  * each with a title and total, then name, balance and PnL per row. With `collapsible`, a group
- * with a title is a dropdown, even with one row: the first group starts open, the rest closed.
+ * with a title is a dropdown, even with one row: all groups start closed.
  */
 export function AssetBreakdownList({
   groups,
@@ -184,8 +184,8 @@ export function AssetBreakdownList({
   if (nonEmpty.length === 0) return empty ? (empty as React.ReactElement) : null
   return (
     <div className="flex flex-col gap-3">
-      {nonEmpty.map((g, i) => (
-        <GroupBlock key={g.key} group={g} collapsible={collapsible} defaultOpen={i === 0} />
+      {nonEmpty.map((g) => (
+        <GroupBlock key={g.key} group={g} collapsible={collapsible} defaultOpen={false} />
       ))}
     </div>
   )

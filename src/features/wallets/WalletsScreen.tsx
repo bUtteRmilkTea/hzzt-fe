@@ -1,10 +1,11 @@
 import { arrayMove } from '@dnd-kit/sortable'
 import { Link } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, Plus } from 'lucide-react'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSpace } from '@/app/providers/SpaceProvider'
 import { errorMessage } from '@/shared/api/errors'
 import { PieChart } from '@/shared/charts'
+import { AddTile } from '@/shared/ui/AddTile'
 import { Amount } from '@/shared/ui/Amount'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
@@ -13,6 +14,7 @@ import { EmptyState } from '@/shared/ui/EmptyState'
 import { useLayout } from '@/shared/ui/layout'
 import { Page } from '@/shared/ui/Page'
 import { PageGrid, Panel } from '@/shared/ui/PageGrid'
+import { PageHeader } from '@/shared/ui/PageHeader'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { SortableItem, SortableList } from '@/shared/ui/SortableList'
 import { STAGGER, staggerStyle } from '@/shared/ui/stagger'
@@ -86,8 +88,11 @@ function WalletGrid({
   renderAside,
   onReorder,
   layout,
+  footer,
 }: {
   wallets: readonly WalletDTO[]
+  /** Rendered after the last wallet, outside the sortable ids: it is never dragged or dropped on. */
+  footer?: React.ReactNode
   spaceId: string
   renderAside: (w: WalletDTO, i: number) => React.ReactNode
   onReorder: (from: number, to: number) => void
@@ -153,6 +158,7 @@ function WalletGrid({
           {renderAside(w, i)}
         </SortableItem>
       ))}
+      {footer}
     </SortableList>
   )
 }
@@ -204,22 +210,20 @@ export function WalletsScreen() {
     <div className="sr-only focus-within:not-sr-only">{moveButtons(w, i)}</div>
   )
 
+  // A blank, dashed wallet that is always the last one shown. It sits outside the sortable ids.
+  const addTile = (
+    <AddTile
+      onClick={() => setCreating(true)}
+      className="aspect-[1.7/1] min-h-0 flex-col gap-2 rounded-lg"
+    >
+      Add wallet
+    </AddTile>
+  )
+  const addCard = <li className="min-w-0 list-none">{addTile}</li>
+
   return (
     <Page>
-      <h1 className="sr-only">Wallets</h1>
-      <div className="flex items-center justify-end gap-3">
-        <div className="flex gap-2">
-          {!isWide && wallets.data && wallets.data.items.length > 1 ? (
-            <Button variant="ghost" size="sm" onClick={() => setReordering((r) => !r)}>
-              {reordering ? 'Done' : 'Reorder'}
-            </Button>
-          ) : null}
-          <Button size="sm" onClick={() => setCreating(true)}>
-            <Plus aria-hidden className="size-4" />
-            Add wallet
-          </Button>
-        </div>
-      </div>
+      <PageHeader title="Wallets" />
 
       {wallets.isPending ? (
         <div className="flex flex-col gap-3" aria-busy="true">
@@ -255,8 +259,15 @@ export function WalletsScreen() {
               currency={wallets.data.total.currency || space.baseCurrency}
             />
             <WarningsStrip warnings={wallets.data.total.warnings} />
+            {!isWide && wallets.data.items.length > 1 ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button variant="secondary" size="sm" onClick={() => setReordering((r) => !r)}>
+                  {reordering ? 'Done' : 'Reorder'}
+                </Button>
+              </div>
+            ) : null}
           </div>
-          <div className="min-w-0 lg:col-span-8 lg:row-span-2 lg:row-start-1">
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-8 lg:row-span-2 lg:row-start-1 lg:gap-6">
             {isWide ? (
               <WalletGrid
                 layout="grid"
@@ -264,6 +275,7 @@ export function WalletsScreen() {
                 spaceId={space.id}
                 renderAside={renderGridAside}
                 onReorder={move}
+                footer={addCard}
               />
             ) : reordering ? (
               <WalletGrid
@@ -272,6 +284,7 @@ export function WalletsScreen() {
                 spaceId={space.id}
                 renderAside={renderAside}
                 onReorder={move}
+                footer={addCard}
               />
             ) : (
               <WalletStack
@@ -283,6 +296,7 @@ export function WalletsScreen() {
                 renderAside={renderAside}
               />
             )}
+            {isWide || reordering ? null : addTile}
           </div>
           <Panel
             span={4}

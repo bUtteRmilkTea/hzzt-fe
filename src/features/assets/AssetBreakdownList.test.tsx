@@ -13,11 +13,11 @@ describe('AssetBreakdownList toggles (F35-T01)', () => {
   it.each([1, 2])('a titled group with %i row(s) has a working toggle', async (n) => {
     render(<AssetBreakdownList collapsible groups={[group('Binance', n)]} />)
     const toggle = screen.getByRole('button', { name: /Binance/ })
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    await userEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await userEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('renders nothing for a group with 0 rows', () => {

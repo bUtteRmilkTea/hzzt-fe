@@ -25,7 +25,7 @@ import { useInvalidateCategories, useSuggestions } from './hooks'
 const schema = z.object({
   name: z.string().trim().min(1, 'Enter a name').max(120, 'Use at most 120 characters'),
   icon: z.string().min(1, 'Choose an icon'),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a hex colour like #4480EE'),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Enter a 6-digit colour code, like #4480EE'),
   budget: z
     .string()
     .refine(

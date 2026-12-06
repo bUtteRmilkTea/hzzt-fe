@@ -1,5 +1,6 @@
 import { Link, type LinkProps } from '@tanstack/react-router'
 import {
+  CalendarRange,
   Clock,
   House,
   Inbox,
@@ -41,6 +42,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
 
 /** Top bar only; on a phone the tab bar keeps its four slots and Recurring sits in Settings. */
 const TOP_ONLY_ITEMS: readonly NavItem[] = [
+  { to: '/s/$spaceId/recap', label: 'Recap', icon: CalendarRange },
   { to: '/s/$spaceId/goals', label: 'Goals', icon: Target },
   { to: '/s/$spaceId/recurring', label: 'Recurring', icon: Repeat },
 ]

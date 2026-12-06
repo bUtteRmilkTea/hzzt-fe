@@ -101,13 +101,14 @@ describe('asset page', () => {
     const user = userEvent.setup()
     renderApp('/s/s-1/assets')
     const fixed = await screen.findByRole('region', { name: 'Fixed assets' })
-    const toggle = within(fixed).getByRole('button', { name: 'Fixed assets' })
-    expect(await within(fixed).findByText('Apartment')).toBeInTheDocument()
-    await user.click(toggle)
+    const toggle = within(fixed).getByRole('button', { name: /Fixed assets/ })
+    // Sections start collapsed. Content stays mounted (for the height transition) but is inert.
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    // Collapsed content stays mounted (for the height transition) but is inert, so it cannot be focused or read.
-    expect(within(fixed).getByText('Apartment').closest('[inert]')).not.toBeNull()
+    expect((await within(fixed).findByText('Apartment')).closest('[inert]')).not.toBeNull()
     expect(within(fixed).getByTestId('section-summary')).toHaveTextContent(/^1 item$/)
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(within(fixed).getByText('Apartment').closest('[inert]')).toBeNull()
   })
 
   it('shows warnings for items left out for lack of a rate', async () => {
@@ -214,19 +215,12 @@ describe('manual assets', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/s/s-1/assets/a-9'))
   })
 
-  it('the preview card follows the typed name, amount and counterparty', async () => {
-    const user = userEvent.setup()
+  it('the add modal is a single column without a preview card', async () => {
     renderApp('/s/s-1/assets/new?kind=LIABILITY')
-    const preview = await screen.findByTestId('asset-preview')
-    expect(within(preview).getByText('New debt')).toBeInTheDocument()
-    await user.type(screen.getByLabelText('Name'), 'Car loan')
-    for (const k of ['5', '0', '0'])
-      await user.click(screen.getByRole('button', { name: new RegExp(`^${k}$`) }))
-    await user.type(screen.getByLabelText('Owed to (optional)'), 'Bank ABC')
-    expect(within(preview).getByText('Car loan')).toBeInTheDocument()
-    expect(within(preview).getByText(/500/)).toBeInTheDocument()
-    expect(within(preview).getByText('Owed to Bank ABC')).toBeInTheDocument()
-    expect(screen.getByTestId('asset-form-layout')).toBeInTheDocument()
+    await screen.findByLabelText('Name')
+    expect(screen.queryByTestId('asset-preview')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Owed to (optional)')).toBeInTheDocument()
+    expect(screen.getByTestId('asset-form-layout').className).not.toContain('lg:grid-cols')
   })
 
   it('a fixed asset takes an estimated annual change, and no counterparty', async () => {

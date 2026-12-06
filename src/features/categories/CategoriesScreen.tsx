@@ -44,7 +44,7 @@ function CategoryRail({ type }: { type: CategoryType }) {
       </h2>
       <DonutChart
         draw
-        size={176}
+        size={144}
         label={`${type === 'EXPENSE' ? 'Expenses' : 'Income'} by category`}
         currency={q.data.currency || space.baseCurrency}
         centre={{
