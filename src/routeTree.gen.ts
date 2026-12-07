@@ -32,6 +32,7 @@ import { Route as AuthedSSpaceIdCategoriesRouteImport } from './routes/_authed/s
 import { Route as AuthedSSpaceIdHistoryRouteRouteImport } from './routes/_authed/s/$spaceId/history/route'
 import { Route as AuthedSSpaceIdAssetsIndexRouteImport } from './routes/_authed/s/$spaceId/assets/index'
 import { Route as AuthedSSpaceIdAssetsNewRouteImport } from './routes/_authed/s/$spaceId/assets/new'
+import { Route as AuthedSSpaceIdAssetsOwedRouteImport } from './routes/_authed/s/$spaceId/assets/owed'
 import { Route as AuthedSSpaceIdGoalsIndexRouteImport } from './routes/_authed/s/$spaceId/goals/index'
 import { Route as AuthedSSpaceIdGoalsIdRouteImport } from './routes/_authed/s/$spaceId/goals/$id'
 import { Route as AuthedSSpaceIdGoalsNewRouteImport } from './routes/_authed/s/$spaceId/goals/new'
@@ -174,6 +175,12 @@ const AuthedSSpaceIdAssetsNewRoute = AuthedSSpaceIdAssetsNewRouteImport.update({
   path: '/assets/new',
   getParentRoute: () => AuthedSSpaceIdRouteRoute,
 } as any)
+const AuthedSSpaceIdAssetsOwedRoute =
+  AuthedSSpaceIdAssetsOwedRouteImport.update({
+    id: '/assets/owed',
+    path: '/assets/owed',
+    getParentRoute: () => AuthedSSpaceIdRouteRoute,
+  } as any)
 const AuthedSSpaceIdGoalsIndexRoute =
   AuthedSSpaceIdGoalsIndexRouteImport.update({
     id: '/goals/',
@@ -338,6 +345,7 @@ export interface FileRoutesByFullPath {
   '/s/$spaceId/categories': typeof AuthedSSpaceIdCategoriesRoute
   '/s/$spaceId/': typeof AuthedSSpaceIdIndexRoute
   '/s/$spaceId/assets/new': typeof AuthedSSpaceIdAssetsNewRoute
+  '/s/$spaceId/assets/owed': typeof AuthedSSpaceIdAssetsOwedRoute
   '/s/$spaceId/goals/$id': typeof AuthedSSpaceIdGoalsIdRoute
   '/s/$spaceId/goals/new': typeof AuthedSSpaceIdGoalsNewRoute
   '/s/$spaceId/history/filters': typeof AuthedSSpaceIdHistoryFiltersRoute
@@ -384,6 +392,7 @@ export interface FileRoutesByTo {
   '/s/$spaceId/categories': typeof AuthedSSpaceIdCategoriesRoute
   '/s/$spaceId': typeof AuthedSSpaceIdIndexRoute
   '/s/$spaceId/assets/new': typeof AuthedSSpaceIdAssetsNewRoute
+  '/s/$spaceId/assets/owed': typeof AuthedSSpaceIdAssetsOwedRoute
   '/s/$spaceId/goals/$id': typeof AuthedSSpaceIdGoalsIdRoute
   '/s/$spaceId/goals/new': typeof AuthedSSpaceIdGoalsNewRoute
   '/s/$spaceId/history/filters': typeof AuthedSSpaceIdHistoryFiltersRoute
@@ -434,6 +443,7 @@ export interface FileRoutesById {
   '/_authed/s/$spaceId/categories': typeof AuthedSSpaceIdCategoriesRoute
   '/_authed/s/$spaceId/': typeof AuthedSSpaceIdIndexRoute
   '/_authed/s/$spaceId/assets/new': typeof AuthedSSpaceIdAssetsNewRoute
+  '/_authed/s/$spaceId/assets/owed': typeof AuthedSSpaceIdAssetsOwedRoute
   '/_authed/s/$spaceId/goals/$id': typeof AuthedSSpaceIdGoalsIdRoute
   '/_authed/s/$spaceId/goals/new': typeof AuthedSSpaceIdGoalsNewRoute
   '/_authed/s/$spaceId/history/filters': typeof AuthedSSpaceIdHistoryFiltersRoute
@@ -483,6 +493,7 @@ export interface FileRouteTypes {
     | '/s/$spaceId/categories'
     | '/s/$spaceId/'
     | '/s/$spaceId/assets/new'
+    | '/s/$spaceId/assets/owed'
     | '/s/$spaceId/goals/$id'
     | '/s/$spaceId/goals/new'
     | '/s/$spaceId/history/filters'
@@ -529,6 +540,7 @@ export interface FileRouteTypes {
     | '/s/$spaceId/categories'
     | '/s/$spaceId'
     | '/s/$spaceId/assets/new'
+    | '/s/$spaceId/assets/owed'
     | '/s/$spaceId/goals/$id'
     | '/s/$spaceId/goals/new'
     | '/s/$spaceId/history/filters'
@@ -578,6 +590,7 @@ export interface FileRouteTypes {
     | '/_authed/s/$spaceId/categories'
     | '/_authed/s/$spaceId/'
     | '/_authed/s/$spaceId/assets/new'
+    | '/_authed/s/$spaceId/assets/owed'
     | '/_authed/s/$spaceId/goals/$id'
     | '/_authed/s/$spaceId/goals/new'
     | '/_authed/s/$spaceId/history/filters'
@@ -774,6 +787,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSSpaceIdAssetsNewRouteImport
       parentRoute: typeof AuthedSSpaceIdRouteRoute
     }
+    '/_authed/s/$spaceId/assets/owed': {
+      id: '/_authed/s/$spaceId/assets/owed'
+      path: '/assets/owed'
+      fullPath: '/s/$spaceId/assets/owed'
+      preLoaderRoute: typeof AuthedSSpaceIdAssetsOwedRouteImport
+      parentRoute: typeof AuthedSSpaceIdRouteRoute
+    }
     '/_authed/s/$spaceId/goals/': {
       id: '/_authed/s/$spaceId/goals/'
       path: '/goals'
@@ -964,6 +984,7 @@ interface AuthedSSpaceIdRouteRouteChildren {
   AuthedSSpaceIdCategoriesRoute: typeof AuthedSSpaceIdCategoriesRoute
   AuthedSSpaceIdIndexRoute: typeof AuthedSSpaceIdIndexRoute
   AuthedSSpaceIdAssetsNewRoute: typeof AuthedSSpaceIdAssetsNewRoute
+  AuthedSSpaceIdAssetsOwedRoute: typeof AuthedSSpaceIdAssetsOwedRoute
   AuthedSSpaceIdGoalsIdRoute: typeof AuthedSSpaceIdGoalsIdRoute
   AuthedSSpaceIdGoalsNewRoute: typeof AuthedSSpaceIdGoalsNewRoute
   AuthedSSpaceIdInvestmentsNewRoute: typeof AuthedSSpaceIdInvestmentsNewRoute
@@ -995,6 +1016,7 @@ const AuthedSSpaceIdRouteRouteChildren: AuthedSSpaceIdRouteRouteChildren = {
   AuthedSSpaceIdCategoriesRoute: AuthedSSpaceIdCategoriesRoute,
   AuthedSSpaceIdIndexRoute: AuthedSSpaceIdIndexRoute,
   AuthedSSpaceIdAssetsNewRoute: AuthedSSpaceIdAssetsNewRoute,
+  AuthedSSpaceIdAssetsOwedRoute: AuthedSSpaceIdAssetsOwedRoute,
   AuthedSSpaceIdGoalsIdRoute: AuthedSSpaceIdGoalsIdRoute,
   AuthedSSpaceIdGoalsNewRoute: AuthedSSpaceIdGoalsNewRoute,
   AuthedSSpaceIdInvestmentsNewRoute: AuthedSSpaceIdInvestmentsNewRoute,

@@ -8,6 +8,7 @@ import { useSpace } from '@/app/providers/SpaceProvider'
 import { applyServerError } from '@/features/auth/useServerErrors'
 import { useCurrencies } from '@/features/spaces/hooks'
 import { errorMessage, toAppError } from '@/shared/api/errors'
+import { useWallets } from '@/shared/api/wallets'
 import { Decimal, parseInput } from '@/shared/money'
 import { isValidDay } from '@/shared/period'
 import { Amount } from '@/shared/ui/Amount'
@@ -33,6 +34,7 @@ const schema = z.object({
   counterpartyName: z.string().max(120),
   dueDate: z.string().refine((v) => v === '' || isValidDay(v), 'Enter a valid date'),
   note: z.string().max(1000),
+  walletId: z.string(),
 })
 type Values = z.infer<typeof schema>
 
@@ -89,6 +91,7 @@ export function AssetForm({
   const toast = useToast()
   const meta = kindMeta(kind)
   const currencies = useCurrencies()
+  const wallets = useWallets(space.id)
   const create = useCreateAsset(space.id)
   const update = useUpdateAsset(space.id, asset?.id ?? '')
   const [formError, setFormError] = useState<string | null>(null)
@@ -100,6 +103,7 @@ export function AssetForm({
     control,
     handleSubmit,
     setError,
+    setValue,
     formState: { errors },
   } = useForm<Values>({
     resolver: zodResolver(schema),
@@ -111,8 +115,16 @@ export function AssetForm({
       counterpartyName: asset?.counterpartyName ?? '',
       dueDate: asset?.dueDate ?? '',
       note: asset?.note ?? '',
+      walletId: '',
     },
   })
+
+  // Money owed to you is lent out of a wallet (in the asset's currency) when it is created.
+  const lends = kind === 'RECEIVABLE' && !editing
+  const currency = useWatch({ control, name: 'currency' })
+  const walletId = useWatch({ control, name: 'walletId' })
+  const eligible = (wallets.data?.items ?? []).filter((w) => w.currency === currency)
+  const chosenWallet = eligible.find((w) => w.id === walletId)?.id ?? eligible[0]?.id ?? ''
 
   const onError = (e: unknown) => {
     if (toAppError(e).code === 'MANUAL_ASSET_CURRENCY_LOCKED') {
@@ -129,6 +141,7 @@ export function AssetForm({
         'counterpartyName',
         'dueDate',
         'note',
+        'walletId',
       ]),
     )
   }
@@ -138,6 +151,10 @@ export function AssetForm({
     const value = parseInput(v.currentValue, v.currency) ?? v.currentValue
     const fixed = kind === 'FIXED_ASSET'
     if (!asset) {
+      if (lends && !chosenWallet) {
+        setFormError(`Add a ${v.currency} wallet to lend from first.`)
+        return
+      }
       create.mutate(
         {
           kind,
@@ -145,6 +162,7 @@ export function AssetForm({
           icon: v.icon,
           currency: v.currency,
           currentValue: value,
+          ...(lends ? { walletId: chosenWallet } : {}),
           ...(v.counterpartyName && !fixed ? { counterpartyName: v.counterpartyName } : {}),
           ...(v.dueDate && !fixed ? { dueDate: v.dueDate } : {}),
           ...(v.note ? { note: v.note } : {}),
@@ -251,6 +269,24 @@ export function AssetForm({
             </Field>
           )}
         />
+        {lends ? (
+          <Field
+            label="Lend from wallet"
+            hint={
+              eligible.length === 0
+                ? `You have no ${currency} wallet.`
+                : 'This amount is deducted from the wallet.'
+            }
+          >
+            <Select value={chosenWallet} onChange={(e) => setValue('walletId', e.target.value)}>
+              {eligible.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.icon} {w.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ) : null}
         {kind !== 'FIXED_ASSET' ? (
           <>
             <Field label={kind === 'LIABILITY' ? 'Owed to (optional)' : 'Who owes you (optional)'}>

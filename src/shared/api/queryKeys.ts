@@ -48,6 +48,8 @@ export const queryKeys = {
     netWorthHistory: (range: string) => ['space', spaceId, 'net-worth', 'history', range] as const,
     netWorthRecap: (months: number) => ['space', spaceId, 'net-worth', 'recap', months] as const,
     manualAssets: (kind?: string) => ['space', spaceId, 'manual-assets', kind] as const,
+    owed: (status: string, walletId: string) =>
+      ['space', spaceId, 'manual-assets', 'owed', status, walletId] as const,
     manualAssetsAll: () => ['space', spaceId, 'manual-assets'] as const,
     manualAsset: (id: string) => ['space', spaceId, 'manual-assets', 'one', id] as const,
     manualAssetTransactions: (id: string) =>
