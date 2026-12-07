@@ -215,6 +215,48 @@ describe('manual assets', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/s/s-1/assets/a-9'))
   })
 
+  it('money owed to you is lent from a chosen wallet of its currency', async () => {
+    let body: Record<string, unknown> = {}
+    server.use(
+      http.post(A, async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json({ ...owed, id: 'a-8' }, { status: 201 })
+      }),
+      http.get(`${A}/a-8`, () => HttpResponse.json(owed)),
+      http.get(`${BASE}/spaces/s-1/wallets`, () => HttpResponse.json(walletList([cash]))),
+    )
+    const user = userEvent.setup()
+    renderApp('/s/s-1/assets/new?kind=RECEIVABLE')
+    await user.type(await screen.findByLabelText('Name'), 'Loan to Sam')
+    for (const k of ['5', '0'])
+      await user.click(screen.getByRole('button', { name: new RegExp(`^${k}$`) }))
+    expect(await screen.findByLabelText('Lend from wallet')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Add/ }))
+    await waitFor(() => expect(body).toMatchObject({ kind: 'RECEIVABLE', walletId: cash.id }))
+  })
+
+  it('the money owed page shows unpaid only, a toggle adds the paid, and the add tile comes last', async () => {
+    const urls: URL[] = []
+    server.use(
+      http.get(A, ({ request }) => {
+        urls.push(new URL(request.url))
+        return HttpResponse.json({
+          items: [{ ...owed, lentFrom: { id: cash.id, name: 'Cash', icon: '💵' } }],
+          totals: { RECEIVABLE: { total: '100', currency: 'IDR', warnings: [] } },
+        })
+      }),
+    )
+    const user = userEvent.setup()
+    renderApp('/s/s-1/assets/owed')
+    expect(await screen.findByText(/From 💵 Cash/)).toBeInTheDocument()
+    expect(urls.at(-1)?.searchParams.get('status')).toBe('UNPAID')
+    expect(screen.queryByText(/outstanding/)).not.toBeInTheDocument()
+    const items = screen.getAllByRole('listitem')
+    expect(items.at(-1)).toHaveTextContent('Add money owed')
+    await user.click(screen.getByRole('switch', { name: 'Show paid' }))
+    await waitFor(() => expect(urls.at(-1)?.searchParams.get('status')).toBeNull())
+  })
+
   it('the add modal is a single column without a preview card', async () => {
     renderApp('/s/s-1/assets/new?kind=LIABILITY')
     await screen.findByLabelText('Name')

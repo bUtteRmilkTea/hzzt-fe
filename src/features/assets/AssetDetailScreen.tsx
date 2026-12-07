@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams } from '@tanstack/react-router'
+import { Link, useNavigate, useParams, useRouter } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { useState } from 'react'
 import { useSpace } from '@/app/providers/SpaceProvider'
@@ -322,14 +322,14 @@ export function EditAssetScreen() {
 export function NewAssetScreen({ kind }: { kind: AssetKind }) {
   const { space } = useSpace()
   const navigate = useNavigate()
+  const router = useRouter()
+  // Cancel returns to the page it was opened from (the Assets page or the money owed page).
+  const close = () =>
+    window.history.length > 1
+      ? router.history.back()
+      : void navigate({ to: '/s/$spaceId/assets', params: { spaceId: space.id } })
   return (
-    <SheetShell
-      open
-      onOpenChange={(o) =>
-        !o && void navigate({ to: '/s/$spaceId/assets', params: { spaceId: space.id } })
-      }
-      title={kindMeta(kind).addLabel}
-    >
+    <SheetShell open onOpenChange={(o) => !o && close()} title={kindMeta(kind).addLabel}>
       <AssetForm kind={kind} inSheet />
     </SheetShell>
   )

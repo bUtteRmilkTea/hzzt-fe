@@ -98,15 +98,24 @@ function ManualSection({ meta, currency }: { meta: KindMeta; currency: string })
       currency={list.data?.total.currency || currency}
       summary={collapsedSummary(list.data?.items.length ?? 0)}
       action={
-        <Button variant="ghost" size="icon" aria-label={meta.addLabel} asChild>
-          <Link
-            to="/s/$spaceId/assets/new"
-            params={{ spaceId: space.id }}
-            search={{ kind: meta.kind }}
-          >
-            <Plus aria-hidden className="size-5" />
-          </Link>
-        </Button>
+        <>
+          {meta.kind === 'RECEIVABLE' ? (
+            <Button variant="ghost" size="sm" asChild>
+              <Link to="/s/$spaceId/assets/owed" params={{ spaceId: space.id }}>
+                See all
+              </Link>
+            </Button>
+          ) : null}
+          <Button variant="ghost" size="icon" aria-label={meta.addLabel} asChild>
+            <Link
+              to="/s/$spaceId/assets/new"
+              params={{ spaceId: space.id }}
+              search={{ kind: meta.kind }}
+            >
+              <Plus aria-hidden className="size-5" />
+            </Link>
+          </Button>
+        </>
       }
     >
       {list.isPending ? (

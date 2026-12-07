@@ -5250,6 +5250,10 @@ export interface paths {
                 query?: {
                     /** @description FIXED_ASSET, RECEIVABLE or LIABILITY */
                     kind?: string;
+                    /** @description PAID (nothing outstanding) or UNPAID; `totals` then cover the filtered items */
+                    status?: string;
+                    /** @description Only receivables lent from this wallet */
+                    walletId?: string;
                 };
                 header?: never;
                 path: {
@@ -5292,7 +5296,7 @@ export interface paths {
         put?: never;
         /**
          * Create a fixed asset, a receivable (money owed to me) or a liability (debt)
-         * @description For a liability `currentValue` is the outstanding amount.
+         * @description For a liability `currentValue` is the outstanding amount. A receivable needs `walletId`: the lent amount is deducted from that wallet by an outgoing transaction (systemKey RECEIVABLE_LENT); the wallet must use the asset's currency (422 SETTLEMENT_CURRENCY_MISMATCH).
          */
         post: {
             parameters: {
@@ -9046,11 +9050,18 @@ export interface components {
             id?: string;
             /** @enum {string} */
             kind?: "FIXED_ASSET" | "RECEIVABLE" | "LIABILITY";
+            /** @description LentFrom is the wallet a receivable was lent from; null for other kinds and for receivables created before wallets were asked. */
+            lentFrom?: components["schemas"]["manualassets.LenderDTO"];
             name?: string;
             note?: string;
             realizedGain?: string;
             unrealizedGain?: string;
             updatedAt?: string;
+        };
+        "manualassets.LenderDTO": {
+            icon?: string;
+            id?: string;
+            name?: string;
         };
         "manualassets.ListResponse": {
             items?: components["schemas"]["manualassets.AssetDTO"][];
@@ -9113,6 +9124,8 @@ export interface components {
             kind: "FIXED_ASSET" | "RECEIVABLE" | "LIABILITY";
             name: string;
             note?: string;
+            /** @description WalletID is the wallet the money is lent from; required for a RECEIVABLE (the amount is deducted from it), ignored otherwise. */
+            walletId?: string;
         };
         "manualassets.settleRequest": {
             /** @example 200 */
@@ -9585,7 +9598,7 @@ export interface components {
              *     title: OPENING_BALANCE, BALANCE_TOP_UP, BALANCE_ADJUSTMENT. Null for user transactions.
              * @enum {string}
              */
-            systemKey?: "OPENING_BALANCE" | "BALANCE_TOP_UP" | "BALANCE_ADJUSTMENT";
+            systemKey?: "OPENING_BALANCE" | "BALANCE_TOP_UP" | "BALANCE_ADJUSTMENT" | "RECEIVABLE_LENT";
             title?: string;
             toAmount?: string;
             toCurrency?: string;

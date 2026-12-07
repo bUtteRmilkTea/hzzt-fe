@@ -52,6 +52,41 @@ export function useManualAssets(spaceId: string, kind: AssetKind, enabled = true
   })
 }
 
+export type OwedStatus = 'ALL' | 'UNPAID' | 'PAID'
+
+/** Money owed to you, filtered by status (paid = nothing outstanding) and by the wallet it was lent from. */
+export function useOwed(spaceId: string, status: OwedStatus, walletId: string) {
+  return useQuery({
+    queryKey: queryKeys.space(spaceId).owed(status, walletId),
+    refetchOnWindowFocus: true,
+    queryFn: async (): Promise<ManualAssetList> => {
+      const d = (
+        await api.GET('/spaces/{spaceId}/manual-assets', {
+          params: {
+            path: { spaceId },
+            query: {
+              kind: 'RECEIVABLE',
+              ...(status !== 'ALL' ? { status } : {}),
+              ...(walletId ? { walletId } : {}),
+            },
+          },
+        })
+      ).data
+      const t = (
+        d?.totals as Record<string, { total?: unknown; currency?: string; warnings?: Warning[] }>
+      )?.RECEIVABLE
+      return {
+        items: d?.items ?? [],
+        total: {
+          amount: toMoneyString(t?.total),
+          currency: t?.currency ?? '',
+          warnings: t?.warnings ?? [],
+        },
+      }
+    },
+  })
+}
+
 export function useManualAsset(spaceId: string, id: string) {
   return useQuery({
     queryKey: queryKeys.space(spaceId).manualAsset(id),
